@@ -212,7 +212,8 @@ def decode(source, start=0.0, duration=None, sr=SR, channels=2, atempo=1.0,
         command += ["-t", f"{max(0.05, duration + preroll / atempo):.3f}"]
     command += ["-f", "f32le", "-ac", str(channels), "-ar", str(sr), "pipe:1"]
     result = subprocess.run(command, stdout=subprocess.PIPE,
-                            stderr=subprocess.DEVNULL, timeout=timeout)
+                            stderr=subprocess.DEVNULL, timeout=timeout,
+                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     audio = np.frombuffer(result.stdout, dtype=np.float32)
     usable = len(audio) - len(audio) % channels
     audio = audio[:usable].reshape(-1, channels)

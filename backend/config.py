@@ -53,6 +53,7 @@ DEFAULT_SETTINGS = {
     "custom_lyrics_url": "",        # optional custom user scraper/endpoint URL
     "recording_format": "flac",     # flac | wav | mp3
     "data_repos": [],               # connected ai-dj-data repos [{id, name, url, path, branch, last_sync, auto_sync}]
+    "auto_sync_repos": True,        # pull & merge connected ai-dj-data Git repos on startup
     "active_export_repo": None,
     "ui_mode": "pro",               # simple | pro | club
     "language": "auto",             # auto | en | tr

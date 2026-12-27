@@ -62,11 +62,35 @@ def separate(model, device, pcm):
 def gpu_temperature():
     try:
         import subprocess
-        out = subprocess.run(["nvidia-smi", "--query-gpu=temperature.gpu", "--format=csv,noheader"],
-                             capture_output=True, text=True, timeout=5).stdout
+        out = subprocess.run(
+            ["nvidia-smi", "--query-gpu=temperature.gpu", "--format=csv,noheader"],
+            capture_output=True, text=True, timeout=5,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        ).stdout
         return int(out.split()[0])
     except Exception:
         return None
+
+
+def _lower_process_priority():
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            ctypes.windll.kernel32.SetPriorityClass(-1, 0x00004000)  # BELOW_NORMAL_PRIORITY_CLASS
+        except Exception:
+            pass
+        return
+    try:
+        os.nice(19)  # Lowest possible CPU priority
+    except (AttributeError, OSError):
+        pass
+    try:
+        if hasattr(os, "SCHED_IDLE"):
+            os.sched_setscheduler(0, os.SCHED_IDLE, os.sched_param(0))
+        elif hasattr(os, "SCHED_BATCH"):
+            os.sched_setscheduler(0, os.SCHED_BATCH, os.sched_param(0))
+    except (AttributeError, OSError, PermissionError):
+        pass
 
 
 def use_cpu(model):
@@ -76,35 +100,15 @@ def use_cpu(model):
     os.environ["OMP_NUM_THREADS"] = str(CPU_THREADS)
     os.environ["MKL_NUM_THREADS"] = str(CPU_THREADS)
     os.environ["OPENBLAS_NUM_THREADS"] = str(CPU_THREADS)
-    try:
-        os.nice(19)  # Lowest possible CPU priority
-    except OSError:
-        pass
-    try:
-        if hasattr(os, "SCHED_IDLE"):
-            os.sched_setscheduler(0, os.SCHED_IDLE, os.sched_param(0))
-        elif hasattr(os, "SCHED_BATCH"):
-            os.sched_setscheduler(0, os.SCHED_BATCH, os.sched_param(0))
-    except (AttributeError, OSError, PermissionError):
-        pass
+    _lower_process_priority()
     return model.to("cpu"), "cpu"
 
 
 def main():
-    try:
-        os.nice(19)
-    except OSError:
-        pass
-    try:
-        if hasattr(os, "SCHED_IDLE"):
-            os.sched_setscheduler(0, os.SCHED_IDLE, os.sched_param(0))
-        elif hasattr(os, "SCHED_BATCH"):
-            os.sched_setscheduler(0, os.SCHED_BATCH, os.sched_param(0))
-    except (AttributeError, OSError, PermissionError):
-        pass
+    _lower_process_priority()
     # The protocol gets its own copy of stdout; anything libraries print
     # (download notices, warnings) goes to stderr, i.e. the worker log.
-    out = os.fdopen(os.dup(1), "w", buffering=1)
+    out = os.fdopen(os.dup(1), "w", buffering=1, encoding="utf-8")
     os.dup2(2, 1)
     sys.stdout = sys.stderr
     device = (

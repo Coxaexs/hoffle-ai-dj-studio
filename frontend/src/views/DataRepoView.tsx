@@ -93,6 +93,29 @@ export const DataRepoView: React.FC<DataRepoViewProps> = ({ onNotice }) => {
     }
   };
 
+  const syncAllRepos = async () => {
+    setBusy(true);
+    try {
+      await api.syncAllDataRepos();
+      onNotice('Synced all auto-sync ai-dj-data repositories!');
+      await refresh();
+    } catch (err) {
+      onNotice(err instanceof Error ? err.message : 'Sync failed');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggleAutoSync = async (id: string, nextVal: boolean) => {
+    try {
+      await api.setDataRepoAutoSync(id, nextVal);
+      setRepos((prev) => prev.map((r) => (r.id === id ? { ...r, auto_sync: nextVal } : r)));
+      onNotice(nextVal ? 'Enabled auto-sync on startup for this repo.' : 'Disabled auto-sync on startup.');
+    } catch (err) {
+      onNotice(err instanceof Error ? err.message : 'Could not update auto-sync');
+    }
+  };
+
   const exportRepo = async () => {
     if (!exportPath.trim()) {
       onNotice('Specify a local export repository folder path first.');
@@ -175,9 +198,20 @@ export const DataRepoView: React.FC<DataRepoViewProps> = ({ onNotice }) => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Connect & Import Data Repo */}
         <div className="studio-panel rounded-2xl p-4 flex flex-col gap-3">
-          <h3 className="text-xs font-black tracking-widest uppercase text-cyan-300 flex items-center gap-2">
-            <FolderGit2 className="w-4 h-4" /> Connect & Import a Data Repo
-          </h3>
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-xs font-black tracking-widest uppercase text-cyan-300 flex items-center gap-2">
+              <FolderGit2 className="w-4 h-4" /> Connect & Import a Data Repo
+            </h3>
+            {repos.length > 0 && (
+              <button
+                onClick={syncAllRepos}
+                disabled={busy}
+                className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-200 text-[11px] font-bold disabled:opacity-40"
+              >
+                <RefreshCw className="w-3 h-3" /> Sync All
+              </button>
+            )}
+          </div>
           <div className="flex flex-col gap-2">
             <input
               type="text"
@@ -221,9 +255,19 @@ export const DataRepoView: React.FC<DataRepoViewProps> = ({ onNotice }) => {
                       {r.name}
                     </div>
                     <div className="text-[11px] font-mono text-slate-400 truncate">{r.url || r.path}</div>
-                    <div className="text-[10px] text-slate-500 mt-0.5">
-                      {String(r.stats?.brain_songs ?? 0)} songs · {String(r.stats?.mixes ?? 0)} mixes ·{' '}
-                      {String(r.stats?.words ?? 0)} word timings
+                    <div className="text-[10px] text-slate-500 mt-0.5 flex flex-wrap items-center gap-2">
+                      <span>
+                        {String(r.stats?.brain_songs ?? 0)} songs · {String(r.stats?.mixes ?? 0)} mixes ·{' '}
+                        {String(r.stats?.words ?? 0)} word timings
+                      </span>
+                      <label className="inline-flex items-center gap-1 text-slate-300 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(r.auto_sync)}
+                          onChange={(e) => toggleAutoSync(r.id, e.target.checked)}
+                        />
+                        Auto-sync on startup
+                      </label>
                     </div>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
@@ -329,7 +373,7 @@ export const DataRepoView: React.FC<DataRepoViewProps> = ({ onNotice }) => {
                 onChange={(e) => setSettings((s) => ({ ...s, audio_output: e.target.value }))}
                 className="bg-[#080a0f] border border-white/10 rounded-xl px-2.5 py-2 text-white"
               >
-                <option value="web">WebAudio Stream (Recommended — Mac & Linux)</option>
+                <option value="web">WebAudio Stream (Recommended — macOS, Linux & Windows)</option>
                 <option value="native">Native PortAudio Device</option>
                 <option value="both">Both (WebAudio + Native)</option>
               </select>

@@ -289,6 +289,7 @@ def _decode_16k_mono(audio_path: str, stem_digest: Optional[str] = None) -> np.n
                  "-af", f"pan=mono|c0=0.5*c{ch}+0.5*c{ch + 1}",
                  "-ar", str(SR_16K), "-f", "f32le", "pipe:1"],
                 capture_output=True, timeout=180,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
             if res.returncode == 0 and len(res.stdout) > 1000:
                 return np.frombuffer(res.stdout, dtype="<f4").copy()
@@ -296,6 +297,7 @@ def _decode_16k_mono(audio_path: str, stem_digest: Optional[str] = None) -> np.n
         ["ffmpeg", "-nostdin", "-loglevel", "error", "-i", str(audio_path), "-vn",
          "-ac", "1", "-ar", str(SR_16K), "-f", "f32le", "pipe:1"],
         capture_output=True, timeout=180,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     arr = np.frombuffer(res.stdout, dtype="<f4").copy()
     if len(arr) < SR_16K * 2:

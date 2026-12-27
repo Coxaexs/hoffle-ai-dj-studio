@@ -1,0 +1,93 @@
+name: Sync Upstream DJ Engine
+
+on:
+  schedule:
+    # Daily at 04:00 UTC
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+  repository_dispatch:
+    types: [upstream-engine-updated]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check upstream token
+        id: check_token
+        env:
+          UPSTREAM_TOKEN: ${{ secrets.UPSTREAM_TOKEN }}
+        run: |
+          if [ -z "$UPSTREAM_TOKEN" ]; then
+            echo "has_token=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::UPSTREAM_TOKEN secret is not set yet. Add a read-only PAT for Coxaexs/hoffle-ai-dj to enable automated upstream engine PRs."
+          else
+            echo "has_token=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout Hoffle AI DJ Studio
+        if: steps.check_token.outputs.has_token == 'true'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        if: steps.check_token.outputs.has_token == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Studio & test dependencies
+        if: steps.check_token.outputs.has_token == 'true'
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg librubberband2
+          pip install -e ".[dev]"
+
+      - name: Sync rules & engine from Coxaexs/hoffle-ai-dj
+        if: steps.check_token.outputs.has_token == 'true'
+        id: sync
+        env:
+          UPSTREAM_TOKEN: ${{ secrets.UPSTREAM_TOKEN }}
+        run: |
+          set +e
+          python scripts/sync_upstream.py --write-pr-body /tmp/upstream-pr.md
+          rc=$?
+          echo "conflicts=$([ $rc -ne 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+          exit 0
+
+      - name: Verify tests & lint (when no conflicts)
+        if: steps.check_token.outputs.has_token == 'true' && steps.sync.outputs.changed == 'true' && steps.sync.outputs.conflicts == 'false'
+        run: |
+          ruff check backend tests scripts/sync_upstream.py
+          pytest -v
+
+      - name: Open or update Pull Request
+        if: steps.check_token.outputs.has_token == 'true' && steps.sync.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BRANCH="upstream-sync/engine"
+          git config user.name "hoffle-sync-bot"
+          git config user.email "bot@hoffle.online"
+          git checkout -B "$BRANCH"
+          git add backend/engine .upstream-sync.json
+          git commit -m "chore(engine): sync upstream DJ rules from hoffle-ai-dj"
+          git push --force origin "$BRANCH"
+          TITLE="Sync upstream DJ engine rules from hoffle-ai-dj"
+          if [ "${{ steps.sync.outputs.conflicts }}" = "true" ]; then
+            TITLE="[Conflicts] $TITLE"
+          fi
+          EXISTING=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$EXISTING" ]; then
+            gh pr edit "$EXISTING" --title "$TITLE" --body-file /tmp/upstream-pr.md
+          else
+            gh pr create --base main --head "$BRANCH" --title "$TITLE" --body-file /tmp/upstream-pr.md
+          fi

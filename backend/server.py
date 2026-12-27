@@ -24,7 +24,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import config
-from .engine import club, dj, djbrain, loops, lufs, mixer, mixes, realdj, stations, stem_mixes, stems
+from .engine import club, dj, djbrain, mixes, realdj, stations, stem_mixes, stems
 from .services import audio_out, data_repo, library, lyrics_service, prep_pipeline, system_caps
 
 logging.basicConfig(
@@ -78,9 +78,13 @@ async def lifespan(_app: FastAPI):
     loop = asyncio.get_running_loop()
     runtime.start(loop)
     # Kick off a quick non-blocking folder scan if music folders are configured
-    folders = config.load_settings().get("music_folders") or []
+    settings = config.load_settings()
+    folders = settings.get("music_folders") or []
     if folders:
         loop.run_in_executor(None, runtime.library.scan_folders, folders)
+    # Non-blocking startup pull & merge for connected ai-dj-data repos with auto_sync enabled
+    if settings.get("auto_sync_repos", True) and (settings.get("data_repos") or []):
+        loop.run_in_executor(None, data_repo.sync_auto_repos)
     logger.info("Hoffle AI DJ Studio ready (data_dir=%s)", config.DATA_DIR)
     try:
         yield
@@ -143,6 +147,10 @@ class RepoConnectRequest(BaseModel):
     name: Optional[str] = None
     branch: str = ""
     import_now: bool = True
+
+
+class RepoAutoSyncRequest(BaseModel):
+    auto_sync: bool
 
 
 class RepoExportRequest(BaseModel):
@@ -701,6 +709,21 @@ async def api_sync_data_repo(repo_id: str, pull: bool = Query(True), overwrite: 
         return {"imported": res, "local": data_repo.local_brain_summary(), "repos": data_repo.list_repos()}
     except Exception as exc:
         raise HTTPException(400, str(exc))
+
+
+@app.post("/api/data-repos/sync-all")
+async def api_sync_all_data_repos():
+    results = await asyncio.get_running_loop().run_in_executor(None, data_repo.sync_auto_repos)
+    return {"results": results, "local": data_repo.local_brain_summary(), "repos": data_repo.list_repos()}
+
+
+@app.patch("/api/data-repos/{repo_id}")
+def api_patch_data_repo(repo_id: str, req: RepoAutoSyncRequest):
+    try:
+        updated = data_repo.set_repo_auto_sync(repo_id, req.auto_sync)
+        return {"repo": updated, "repos": data_repo.list_repos()}
+    except ValueError as exc:
+        raise HTTPException(404, str(exc))
 
 
 @app.delete("/api/data-repos/{repo_id}")

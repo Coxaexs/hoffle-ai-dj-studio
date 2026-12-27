@@ -40,6 +40,7 @@ def _detect_gpu() -> dict:
             out = subprocess.run(
                 ["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"],
                 capture_output=True, text=True, timeout=5,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
             if out.returncode == 0 and out.stdout.strip():
                 info["accelerator"] = "cuda-ready"
@@ -63,20 +64,36 @@ def capabilities() -> dict:
     has_allin1 = _has_pkg("allin1") or _has_pkg("allin1_infer")
     has_sounddevice = _has_pkg("sounddevice")
 
+    sys_name = platform.system()
+    ffmpeg_hint = (
+        "brew install ffmpeg"
+        if sys_name == "Darwin"
+        else "winget install Gyan.FFmpeg"
+        if sys_name == "Windows"
+        else "sudo apt install ffmpeg"
+    )
+    rb_hint = (
+        "brew install rubberband"
+        if sys_name == "Darwin"
+        else "Optional on Windows: place rubberband.dll in %USERPROFILE%\\.hoffle-dj\\bin (decks work in varispeed without it)"
+        if sys_name == "Windows"
+        else "sudo apt install librubberband2"
+    )
+
     return {
-        "os": platform.system().lower(),
+        "os": sys_name.lower(),
         "arch": platform.machine(),
         "python": platform.python_version(),
         "cpu_cores": os.cpu_count() or 2,
         "gpu": _detect_gpu(),
         "tools": {
-            "ffmpeg": {"installed": bool(ffmpeg_path), "path": ffmpeg_path},
+            "ffmpeg": {"installed": bool(ffmpeg_path), "path": ffmpeg_path, "hint": ffmpeg_hint},
             "ffprobe": {"installed": bool(ffprobe_path), "path": ffprobe_path},
             "git": {"installed": bool(git_path), "path": git_path},
             "uv": {"installed": bool(uv_path), "path": uv_path},
             "rubberband": {
                 "installed": keylock.available(),
-                "hint": "brew install rubberband" if platform.system() == "Darwin" else "sudo apt install librubberband2",
+                "hint": rb_hint,
             },
         },
         "extras": {
@@ -142,10 +159,12 @@ async def install_extra(extra_name: str) -> dict:
             cmd = [sys.executable, "-m", "pip", "install", "-e", f"{PROJECT_ROOT}[{extra_name}]"]
         job["log"].append(f"$ {' '.join(cmd)}")
         try:
+            extra_kwargs = {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)} if sys.platform == "win32" else {}
             proc = await asyncio.create_subprocess_exec(
                 *cmd,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.STDOUT,
+                **extra_kwargs,
             )
             assert proc.stdout is not None
             while True:

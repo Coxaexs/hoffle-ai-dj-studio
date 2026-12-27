@@ -26,6 +26,7 @@ import logging
 import math
 import os
 import random
+import shutil
 import subprocess
 import sys
 import threading
@@ -131,14 +132,23 @@ def stretch(source_bpm, target_bpm):
 # Finding them
 # --------------------------------------------------------------------------
 
+def _low_prio_prefix(nice_level: int) -> list[str]:
+    if sys.platform != "win32" and shutil.which("nice"):
+        return ["nice", "-n", str(nice_level)]
+    return []
+
+
+_WIN_LOW_FLAGS = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)
+
+
 def _read(path, channels):
     """A stems file (FLAC or .npy) as float32 (frames, channels) at _RATE."""
     if path.endswith(".npy"):
         data = np.load(path, mmap_mode="r")            # (parts, n, 2) at 48 kHz
         return np.ascontiguousarray(data[:, ::SR // _RATE, :].transpose(1, 0, 2).reshape(-1, channels)).astype(np.float32) / 32768
-    result = subprocess.run(["nice", "-n", "15", "ffmpeg", "-nostdin", "-loglevel", "error", "-i", path,
+    result = subprocess.run([*_low_prio_prefix(15), "ffmpeg", "-nostdin", "-loglevel", "error", "-i", path,
                              "-f", "s16le", "-ac", str(channels), "-ar", str(_RATE), "pipe:1"],
-                            capture_output=True, timeout=300)
+                            capture_output=True, timeout=300, creationflags=_WIN_LOW_FLAGS)
     if result.returncode != 0:
         raise RuntimeError(result.stderr.decode(errors="replace")[-200:])
     data = np.frombuffer(result.stdout, "<i2")
@@ -543,7 +553,7 @@ def render(choice, bpm):
     if abs(tempo - 1) > 1e-4 or choice["shift"]:
         detail = "crisp" if loop["part"] == "drums" else "mixed"
         filters.append(f"rubberband=tempo={tempo:.6f}:pitch={pitch:.6f}:transients={detail}:pitchq=quality")
-    command = ["nice", "-n", "5", "ffmpeg", "-nostdin", "-loglevel", "error"]
+    command = [*_low_prio_prefix(5), "ffmpeg", "-nostdin", "-loglevel", "error"]
     if path.endswith(".npy"):
         data = np.load(path, mmap_mode="r")
         part = (stems.EXTRA_NAMES if loop["part"] in stems.EXTRA_NAMES else stems.NAMES).index(loop["part"])
@@ -555,7 +565,7 @@ def render(choice, bpm):
         raw = None
         command += ["-ss", f"{start:.4f}", "-t", f"{lead + seconds + pad:.4f}", "-i", path]
     command += ["-af", ",".join(filters), "-f", "f32le", "-ar", str(SR), "-ac", "2", "pipe:1"]
-    result = subprocess.run(command, input=raw, capture_output=True, timeout=60)
+    result = subprocess.run(command, input=raw, capture_output=True, timeout=60, creationflags=_WIN_LOW_FLAGS)
     if result.returncode != 0:
         raise RuntimeError(result.stderr.decode(errors="replace")[-200:])
     audio = np.frombuffer(result.stdout, "<f4").reshape(-1, 2)

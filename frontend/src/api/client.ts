@@ -156,6 +156,9 @@ export const api = {
     request('/api/data-repos/connect', { method: 'POST', body: JSON.stringify(payload) }),
   syncDataRepo: (repoId: string, pull = true, overwrite = false) =>
     request(`/api/data-repos/${repoId}/sync?pull=${pull}&overwrite=${overwrite}`, { method: 'POST' }),
+  syncAllDataRepos: () => request('/api/data-repos/sync-all', { method: 'POST' }),
+  setDataRepoAutoSync: (repoId: string, auto_sync: boolean) =>
+    request(`/api/data-repos/${repoId}`, { method: 'PATCH', body: JSON.stringify({ auto_sync }) }),
   removeDataRepo: (repoId: string, deleteClone = false) =>
     request(`/api/data-repos/${repoId}?delete_clone=${deleteClone}`, { method: 'DELETE' }),
   exportDataRepo: (payload: {

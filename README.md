@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://hoffle.online"><img src="https://img.shields.io/badge/Part%20of-Hoffle-6a4ddb?style=for-the-badge" alt="Part of Hoffle" /></a>
-  <img src="https://img.shields.io/badge/Platform-macOS%20%7C%20Linux-1e1a2e?style=for-the-badge" alt="macOS and Linux" />
+  <img src="https://img.shields.io/badge/Platform-macOS%20%7C%20Linux%20%7C%20Windows-1e1a2e?style=for-the-badge" alt="macOS, Linux, and Windows" />
   <img src="https://img.shields.io/badge/Audio-MP3%20%7C%20FLAC%20%7C%20OGG%20%7C%20WAV-f59e6e?style=for-the-badge" alt="Audio Formats" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-4ade80?style=for-the-badge" alt="MIT License" /></a>
 </p>
@@ -74,11 +74,11 @@
 
 ---
 
-## Quick Start (macOS & Linux)
+## Quick Start (macOS, Linux & Windows)
 
 ### 1. Prerequisites
 
-- **Python 3.10–3.13** (`uv` recommended, or standard `python3`)
+- **Python 3.10–3.13** (`uv` recommended, or standard `python3` / `python`)
 - **Node.js 20+** (for building the UI & Electron desktop app)
 - **FFmpeg** (required for audio decoding/encoding)
 - **Rubber Band** (optional, recommended for Key Lock / pitch-preserving beat-matching)
@@ -93,33 +93,67 @@ brew install ffmpeg rubberband node uv
 sudo apt update && sudo apt install -y ffmpeg librubberband2 nodejs npm python3-venv git
 ```
 
+**Windows 10 / 11 (winget):**
+```powershell
+winget install Gyan.FFmpeg OpenJS.NodeJS.LTS Python.Python.3.12 Git.Git
+```
+*(Restart your terminal after installing so `ffmpeg`, `node`, and `python` are on `PATH`.)*
+
 ### 2. Install
 
+**macOS & Linux:**
 ```bash
 git clone https://github.com/Coxaexs/hoffle-ai-dj-studio.git
 cd hoffle-ai-dj-studio
 ./install.sh
 ```
 
-> Want Demucs Stems, Local Whisper, and CLAP AI Brain installed upfront? Run:
+**Windows (PowerShell):**
+```powershell
+git clone https://github.com/Coxaexs/hoffle-ai-dj-studio.git
+cd hoffle-ai-dj-studio
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+> Want Demucs Stems, Local Whisper, and CLAP AI Brain installed upfront? Pass `--full` (macOS/Linux) or `-Full` (Windows):
 > ```bash
 > ./install.sh --full
+> # or on Windows:
+> powershell -ExecutionPolicy Bypass -File .\install.ps1 -Full
 > ```
 > Or install any module later with 1 click inside the app's **Prep Lab** tab!
 
 ### 3. Launch
 
+**macOS & Linux:**
 ```bash
-# Native Desktop App (macOS & Linux)
+# Native Desktop App
 ./hoffle-dj
 
 # Or Browser Mode (opens http://127.0.0.1:8742)
 ./hoffle-dj --web
 ```
 
+**Windows:**
+```powershell
+# Native Desktop App (or double-click hoffle-dj.bat)
+.\hoffle-dj.bat
+
+# Or Browser Mode (opens http://127.0.0.1:8742)
+.\hoffle-dj.bat --web
+```
+
 **Optional Desktop Shortcuts:**
 - **macOS `.app` Bundle**: `./scripts/build_macos_app.sh` → creates `Hoffle AI DJ Studio.app` (double-click or drag to `/Applications`).
 - **Linux Launcher**: `./scripts/build_linux_desktop.sh` → installs desktop menu entry in `~/.local/share/applications/`.
+- **Windows Shortcut**: `powershell -ExecutionPolicy Bypass -File .\scripts\build_windows_shortcut.ps1` → creates clickable Desktop & Start Menu shortcuts.
+
+---
+
+## Automatic Rule & Data Sync
+
+- **`ai-dj-data` Auto-Sync on Startup**: Connected Git repositories in **Data Repos & Settings** automatically `git pull` and merge new DJ brains, mood stations, custom mixes, and word timings in the background whenever the app starts (toggleable per repo).
+- **Upstream Engine Rule Sync (`Coxaexs/hoffle-ai-dj`)**: Run `python scripts/sync_upstream.py` (or enable the daily GitHub Action in `.github/workflows/sync-upstream.yml` with an `UPSTREAM_TOKEN` secret) to 3-way merge new DJ rules and DSP engine updates into `backend/engine/` as an automated Pull Request while preserving macOS/Linux/Windows Studio adaptations and blocking secrets.
 
 ---
 

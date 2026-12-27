@@ -22,7 +22,7 @@ from typing import Optional
 import numpy as np
 
 from .. import config
-from ..engine import beatgrid, dj, djbrain, lufs, melody, mixer, stations, stems
+from ..engine import beatgrid, dj, djbrain, lufs, melody, mixer, stems
 from . import library as lib_mod
 from . import lyrics_service
 
@@ -257,6 +257,7 @@ class PrepPipeline:
              "-f", "s16le", "-ar", str(stems.SR), "-ac", str(channels),
              "-i", "pipe:0", "-c:a", "flac", "-compression_level", "5", tmp],
             input=pcm, check=True, timeout=300,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         os.replace(tmp, flac_path)
         Path_src = stems.source_path(digest)
@@ -330,6 +331,7 @@ class PrepPipeline:
             ["ffmpeg", "-nostdin", "-loglevel", "error", "-i", track["path"], "-vn",
              "-ac", "1", "-ar", "48000", "-f", "f32le", "pipe:1"],
             capture_output=True, timeout=180, check=True,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         y = np.frombuffer(res.stdout, dtype=np.float32)
         if len(y) < 48000 * 3:

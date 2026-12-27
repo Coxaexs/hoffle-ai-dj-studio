@@ -1,7 +1,7 @@
 {
   "name": "hoffle-ai-dj-studio",
   "version": "0.1.0",
-  "description": "Hoffle AI DJ Studio — Cross-platform local AI DJ desktop app for macOS & Linux",
+  "description": "Hoffle AI DJ Studio — Cross-platform local AI DJ desktop app for macOS, Linux & Windows",
   "main": "main.js",
   "scripts": {
     "start": "electron ."

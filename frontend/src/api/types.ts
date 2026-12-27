@@ -273,6 +273,7 @@ export interface DataRepoEntry {
   url: string;
   path: string;
   branch: string;
+  auto_sync?: boolean;
   last_sync: number | null;
   exists?: boolean;
   is_git?: boolean;

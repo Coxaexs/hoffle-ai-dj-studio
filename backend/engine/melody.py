@@ -57,7 +57,8 @@ def _vocals(digest):
         ["ffmpeg", "-nostdin", "-loglevel", "error", "-i", flac,
          "-af", f"pan=mono|c0=0.5*c{channel}+0.5*c{channel + 1}",
          "-ar", str(RATE), "-f", "f32le", "pipe:1"],
-        capture_output=True, timeout=300)
+        capture_output=True, timeout=300,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if result.returncode != 0:
         raise RuntimeError(result.stderr.decode(errors="replace").strip()[-200:])
     return np.frombuffer(result.stdout, dtype="<f4")

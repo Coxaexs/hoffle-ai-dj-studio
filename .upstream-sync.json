@@ -1,0 +1,26 @@
+{
+  "upstream_repo": "Coxaexs/hoffle-ai-dj",
+  "upstream_branch": "main",
+  "last_synced_sha": "3533cdad89a1a8161b2b38cbd366daa6337492b8",
+  "last_synced_at": "2026-12-27T13:22:50Z",
+  "tracked_files": [
+    "beatgrid.py",
+    "club.py",
+    "dj.py",
+    "djbrain.py",
+    "keylock.py",
+    "loops.py",
+    "lufs.py",
+    "melody.py",
+    "mixer.py",
+    "mixes.py",
+    "mixtape.py",
+    "realdj.py",
+    "samples.py",
+    "stations.py",
+    "stem_mixes.py",
+    "stems.py",
+    "stems_worker.py",
+    "words.py"
+  ]
+}

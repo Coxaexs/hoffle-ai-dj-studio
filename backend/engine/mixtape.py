@@ -151,12 +151,13 @@ def _write_loop():
 def _write(audio, meta):
     os.makedirs(FOLDER, exist_ok=True)
     stamp = time.strftime("%Y%m%d-%H%M%S", time.localtime(meta.get("when") or time.time()))
-    name = "%s-%s" % (stamp, (meta.get("room") or "room").replace("/", "_")[:40])
+    name = "%s-%s" % (stamp, (meta.get("room") or "room").replace("/", "_").replace("\\", "_")[:40])
     peak = float(np.abs(audio).max()) or 1.0
     pcm = np.ascontiguousarray((audio * min(1.0, 0.98 / peak) * 32767).round().astype("<i2"))
     tmp = os.path.join(FOLDER, name + ".part.flac")
     subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-f", "s16le", "-ar", str(RATE), "-ac", "3",
-                    "-i", "pipe:0", "-c:a", "flac", tmp], input=pcm.tobytes(), check=True, timeout=300)
+                    "-i", "pipe:0", "-c:a", "flac", tmp], input=pcm.tobytes(), check=True, timeout=300,
+                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     os.replace(tmp, os.path.join(FOLDER, name + ".flac"))
     meta = dict(meta, scale=round(min(1.0, 0.98 / peak), 4))
     with open(os.path.join(FOLDER, name + ".json.tmp"), "w", encoding="utf-8") as f:

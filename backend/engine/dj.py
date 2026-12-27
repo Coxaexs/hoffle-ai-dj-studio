@@ -448,7 +448,8 @@ def decode_track(source):
                     "-rw_timeout", "20000000"]
     command += ["-i", str(source), "-vn", "-t", str(MAX_TRACK_SECONDS),
                 "-f", "s16le", "-ac", "2", "-ar", str(SR), "pipe:1"]
-    result = subprocess.run(command, capture_output=True, timeout=240)
+    result = subprocess.run(command, capture_output=True, timeout=240,
+                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     audio = np.frombuffer(result.stdout, dtype=np.int16)
     audio = audio[: len(audio) // 2 * 2].reshape(-1, 2)
     if len(audio) < SR * 3:

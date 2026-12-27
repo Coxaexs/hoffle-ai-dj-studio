@@ -10,8 +10,6 @@ import time
 from pathlib import Path
 from typing import Optional
 
-import numpy as np
-
 from .. import config
 from ..engine import club, dj
 
@@ -167,7 +165,11 @@ class LiveAudioManager:
                 "-f", "s16le", "-ar", str(SR), "-ac", "2", "-i", "pipe:0",
                 *codec, str(out_path),
             ]
-            self._rec_proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+            self._rec_proc = subprocess.Popen(
+                cmd,
+                stdin=subprocess.PIPE,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
             self._rec_info = {"path": str(out_path), "format": fmt, "started_at": time.time()}
             logger.info("Started live set recording -> %s", out_path)
             return {

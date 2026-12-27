@@ -23,16 +23,26 @@ function findFreePort(startPort) {
 }
 
 function resolvePython() {
-  const candidates = [
-    process.env.HOFFLE_PYTHON,
-    path.join(PROJECT_ROOT, '.venv', 'bin', 'python'),
-    path.join(PROJECT_ROOT, '.venv', 'Scripts', 'python.exe'),
-    'python3',
-  ].filter(Boolean);
+  const isWin = process.platform === 'win32';
+  const candidates = (
+    isWin
+      ? [
+          process.env.HOFFLE_PYTHON,
+          path.join(PROJECT_ROOT, '.venv', 'Scripts', 'python.exe'),
+          path.join(PROJECT_ROOT, '.venv', 'bin', 'python'),
+          'python',
+        ]
+      : [
+          process.env.HOFFLE_PYTHON,
+          path.join(PROJECT_ROOT, '.venv', 'bin', 'python'),
+          path.join(PROJECT_ROOT, '.venv', 'Scripts', 'python.exe'),
+          'python3',
+        ]
+  ).filter(Boolean);
   for (const c of candidates) {
-    if (c === 'python3' || fs.existsSync(c)) return c;
+    if (c === 'python3' || c === 'python' || fs.existsSync(c)) return c;
   }
-  return 'python3';
+  return isWin ? 'python' : 'python3';
 }
 
 function waitForHealth(port, timeoutMs = 30000) {
@@ -75,12 +85,14 @@ async function startBackend() {
   const env = {
     ...process.env,
     PYTHONUNBUFFERED: '1',
+    PYTHONUTF8: '1',
     HOFFLE_HOST: '127.0.0.1',
     HOFFLE_PORT: String(backendPort),
   };
   backendProc = spawn(py, ['-m', 'backend.server', '--host', '127.0.0.1', '--port', String(backendPort)], {
     cwd: PROJECT_ROOT,
     env,
+    windowsHide: true,
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   backendProc.stdout.on('data', (d) => process.stdout.write(`[backend] ${d}`));
@@ -96,8 +108,13 @@ async function startBackend() {
 
 function stopBackend() {
   if (backendProc && !backendProc.killed) {
+    const pid = backendProc.pid;
     try {
-      backendProc.kill('SIGTERM');
+      if (process.platform === 'win32' && pid) {
+        spawn('taskkill', ['/pid', String(pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' });
+      } else {
+        backendProc.kill('SIGTERM');
+      }
     } catch {
       // ignore
     }

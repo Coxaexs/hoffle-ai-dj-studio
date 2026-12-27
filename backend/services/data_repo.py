@@ -30,7 +30,7 @@ from typing import Optional
 import numpy as np
 
 from .. import config
-from ..engine import djbrain, lufs, mixer, mixes, stations, stems, words
+from ..engine import djbrain, lufs, mixer, mixes, stations, words
 
 logger = logging.getLogger("HoffleStudio.DataRepo")
 
@@ -53,6 +53,8 @@ def _run_git(repo_dir: Path, *args: str, timeout: int = 120) -> str:
     proc = subprocess.run(
         ["git", "-C", str(repo_dir), *args],
         capture_output=True, text=True, timeout=timeout,
+        encoding="utf-8", errors="replace",
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     if proc.returncode != 0:
         raise RuntimeError(proc.stderr.strip() or proc.stdout.strip() or f"git {' '.join(args)} failed")
@@ -160,6 +162,7 @@ def list_repos() -> list[dict]:
         p = Path(item.get("path") or "")
         item["exists"] = p.is_dir()
         item["is_git"] = (p / ".git").is_dir()
+        item["auto_sync"] = bool(item.get("auto_sync", bool(item.get("url"))))
         item["stats"] = inspect_repo(p) if item["exists"] else {}
         out.append(item)
     return out
@@ -181,7 +184,12 @@ def connect_repo(source: str, name: Optional[str] = None, branch: str = "", impo
             if branch:
                 cmd += ["--branch", branch]
             cmd += [source, str(target)]
-            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=240)
+            proc = subprocess.run(
+                cmd,
+                capture_output=True, text=True, timeout=240,
+                encoding="utf-8", errors="replace",
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
             if proc.returncode != 0:
                 raise RuntimeError(proc.stderr.strip() or proc.stdout.strip() or "git clone failed")
         else:
@@ -205,6 +213,7 @@ def connect_repo(source: str, name: Optional[str] = None, branch: str = "", impo
         "url": source if is_url else "",
         "path": str(repo_path),
         "branch": branch or "",
+        "auto_sync": bool(is_url),
         "last_sync": None,
         "stats": inspect_repo(repo_path),
     }
@@ -230,6 +239,39 @@ def remove_repo(repo_id: str, delete_clone: bool = False) -> bool:
         if p.is_dir() and str(p).startswith(str(config.REPOS_DIR)):
             shutil.rmtree(p, ignore_errors=True)
     return True
+
+
+def set_repo_auto_sync(repo_id: str, enabled: bool) -> dict:
+    """Enable or disable automatic startup pull+merge for a connected data repo."""
+    settings = config.load_settings()
+    repos = settings.get("data_repos") or []
+    target = next((r for r in repos if r.get("id") == repo_id), None)
+    if not target:
+        raise ValueError(f"Unknown data repo: {repo_id}")
+    target["auto_sync"] = bool(enabled)
+    config.save_settings({"data_repos": repos})
+    return dict(target)
+
+
+def sync_auto_repos() -> list[dict]:
+    """Pull & merge all connected repos with auto_sync enabled (non-fatal on offline errors)."""
+    settings = config.load_settings()
+    if not settings.get("auto_sync_repos", True):
+        return []
+    results = []
+    for entry in list(settings.get("data_repos") or []):
+        if not entry.get("auto_sync", bool(entry.get("url"))):
+            continue
+        rid = entry.get("id")
+        if not rid:
+            continue
+        try:
+            summary = import_from_repo(rid, pull_first=bool(entry.get("url")), overwrite=False)
+            results.append({"id": rid, "name": entry.get("name"), "ok": True, "imported": summary})
+        except Exception as exc:
+            logger.warning("Auto-sync skipped for data repo %s: %s", entry.get("name") or rid, exc)
+            results.append({"id": rid, "name": entry.get("name"), "ok": False, "error": str(exc)})
+    return results
 
 
 def _merge_json_dict(src: Path, dst: Path, nested_key: Optional[str] = None, overwrite: bool = False) -> int:

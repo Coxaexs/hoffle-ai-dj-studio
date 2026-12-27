@@ -52,6 +52,7 @@ import numpy as np
 logger = logging.getLogger("MusicBot.Stems")
 
 import importlib.util
+import shutil
 import sys
 from .. import config as _cfg
 
@@ -89,11 +90,17 @@ class StemGains(dict):
 
     def set_one(self, key, value):
         dict.__setitem__(self, key, value)
-PYTHON = os.environ.get("DJ_STEMS_PYTHON") or (
-    str(_cfg.DATA_DIR / "stems-env" / "bin" / "python")
-    if (_cfg.DATA_DIR / "stems-env" / "bin" / "python").exists()
-    else sys.executable
-)
+def _default_stems_python():
+    for rel in (("stems-env", "Scripts", "python.exe"), ("stems-env", "bin", "python")):
+        cand = _cfg.DATA_DIR.joinpath(*rel)
+        if cand.exists():
+            return str(cand)
+    return sys.executable
+
+
+PYTHON = os.environ.get("DJ_STEMS_PYTHON") or _default_stems_python()
+_WIN_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+_WIN_LOW_FLAGS = _WIN_NO_WINDOW | getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)
 WORKER = os.path.join(HERE, "stems_worker.py")
 DATA_DIR = os.getenv("DATA_DIR") or str(_cfg.DATA_DIR)
 CACHE_DIR = os.environ.get("DJ_STEMS_CACHE") or str(_cfg.STEMS_CACHE_DIR)
@@ -139,13 +146,11 @@ GPU_PROC_DIR = "/proc/driver/nvidia/gpus"      # one entry per GPU the loaded NV
 
 
 def gpu_present():
-    """Whether the NVIDIA driver has a GPU at all, read from /proc: no process, no waiting.
-
-    Without a card (or with the driver not loaded) every nvidia-smi call hangs for about a second while it tries to
-    load the kernel module, and these checks run on the bot's audio loop. DJ_STEMS_GPU_CHECK=0 skips this shortcut.
-    """
+    """Whether an NVIDIA GPU driver is present without hanging on systems without one."""
     if os.environ.get("DJ_STEMS_GPU_CHECK", "1") == "0":
         return True
+    if sys.platform == "win32":
+        return bool(shutil.which("nvidia-smi") or os.path.exists(r"C:\Windows\System32\nvidia-smi.exe"))
     try:
         return bool(os.listdir(GPU_PROC_DIR))
     except OSError:
@@ -162,7 +167,8 @@ def gpu_ok():
             _gpu_checked = (time.monotonic(), False)
             return False
         try:
-            out = subprocess.run(["nvidia-smi", "-L"], capture_output=True, text=True, timeout=10)
+            out = subprocess.run(["nvidia-smi", "-L"], capture_output=True, text=True, timeout=10,
+                                 creationflags=_WIN_NO_WINDOW)
             ok = out.returncode == 0 and "GPU" in out.stdout
         except Exception:
             ok = False
@@ -184,7 +190,8 @@ def gpu_temperature():
             return None
         try:
             out = subprocess.run(["nvidia-smi", "--query-gpu=temperature.gpu", "--format=csv,noheader"],
-                                 capture_output=True, text=True, timeout=10).stdout
+                                 capture_output=True, text=True, timeout=10,
+                                 creationflags=_WIN_NO_WINDOW).stdout
             temp = int(out.split()[0])
         except Exception:
             temp = None
@@ -756,10 +763,12 @@ class Separator:
         os.makedirs(os.path.join(CACHE_DIR, "models"), exist_ok=True)
         env = dict(os.environ, TORCH_HOME=os.path.join(CACHE_DIR, "models"))
         log = open(os.path.join(CACHE_DIR, "worker.log"), "ab")
+        cmd = ["nice", "-n", "19", PYTHON, WORKER] if (sys.platform != "win32" and shutil.which("nice")) else [PYTHON, WORKER]
+        extra_kwargs = {"creationflags": _WIN_LOW_FLAGS} if sys.platform == "win32" else {}
         self.proc = await asyncio.create_subprocess_exec(
-            "nice", "-n", "19", PYTHON, WORKER,
+            *cmd,
             stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=log,
-            env=env, limit=1 << 20)
+            env=env, limit=1 << 20, **extra_kwargs)
         log.close()
         line = await asyncio.wait_for(self.proc.stdout.readline(), timeout=600)
         try:

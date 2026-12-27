@@ -19,6 +19,9 @@ False and decks stay varispeed.
 import ctypes
 import ctypes.util
 import logging
+import os
+import sys
+from pathlib import Path
 
 import numpy as np
 
@@ -51,18 +54,34 @@ def _load():
     if _tried:
         return _lib
     _tried = True
-    for name in (
+    candidates = [
+        os.environ.get("HOFFLE_RUBBERBAND_DLL"),
         ctypes.util.find_library("rubberband"),
-        "/opt/homebrew/lib/librubberband.dylib",
-        "/opt/homebrew/lib/librubberband.3.dylib",
-        "/opt/homebrew/lib/librubberband.2.dylib",
-        "/usr/local/lib/librubberband.dylib",
-        "/usr/lib/x86_64-linux-gnu/librubberband.so.2",
-        "/usr/lib/aarch64-linux-gnu/librubberband.so.2",
-        "librubberband.so.3",
-        "librubberband.so.2",
-        "librubberband.dylib",
-    ):
+    ]
+    if sys.platform == "win32":
+        data_bin = Path(os.environ.get("HOFFLE_DATA_DIR") or (Path.home() / ".hoffle-dj")) / "bin"
+        candidates += [
+            str(data_bin / "rubberband.dll"),
+            str(data_bin / "librubberband-3.dll"),
+            str(data_bin / "librubberband-2.dll"),
+            "rubberband.dll",
+            "librubberband-3.dll",
+            "librubberband-2.dll",
+            "librubberband.dll",
+        ]
+    else:
+        candidates += [
+            "/opt/homebrew/lib/librubberband.dylib",
+            "/opt/homebrew/lib/librubberband.3.dylib",
+            "/opt/homebrew/lib/librubberband.2.dylib",
+            "/usr/local/lib/librubberband.dylib",
+            "/usr/lib/x86_64-linux-gnu/librubberband.so.2",
+            "/usr/lib/aarch64-linux-gnu/librubberband.so.2",
+            "librubberband.so.3",
+            "librubberband.so.2",
+            "librubberband.dylib",
+        ]
+    for name in candidates:
         if not name:
             continue
         try:
