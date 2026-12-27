@@ -535,7 +535,17 @@ def export_to_repo(
         _run_git(repo_dir, "add", "-A")
         git_status = _run_git(repo_dir, "status", "--short")
         if git_status:
-            _run_git(repo_dir, "commit", "-m", commit_message)
+            # Ensure a commit succeeds even on fresh machines without global git user.name/email
+            commit_args = []
+            try:
+                _run_git(repo_dir, "config", "user.name")
+            except RuntimeError:
+                commit_args += ["-c", "user.name=Hoffle AI DJ Studio"]
+            try:
+                _run_git(repo_dir, "config", "user.email")
+            except RuntimeError:
+                commit_args += ["-c", "user.email=studio@hoffle.local"]
+            _run_git(repo_dir, *commit_args, "commit", "-m", commit_message)
             committed = True
         if push:
             _run_git(repo_dir, "push")
