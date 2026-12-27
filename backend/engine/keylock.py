@@ -75,6 +75,8 @@ def _load():
             "/opt/homebrew/lib/librubberband.3.dylib",
             "/opt/homebrew/lib/librubberband.2.dylib",
             "/usr/local/lib/librubberband.dylib",
+            "/usr/lib/x86_64-linux-gnu/librubberband.so.3",
+            "/usr/lib/aarch64-linux-gnu/librubberband.so.3",
             "/usr/lib/x86_64-linux-gnu/librubberband.so.2",
             "/usr/lib/aarch64-linux-gnu/librubberband.so.2",
             "librubberband.so.3",

@@ -23,7 +23,7 @@ jobs:
 
       - name: Install FFmpeg (Linux)
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg librubberband2
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg && (sudo apt-get install -y librubberband3 || sudo apt-get install -y librubberband2 || true)
 
       - name: Install FFmpeg (macOS)
         if: runner.os == 'macOS'

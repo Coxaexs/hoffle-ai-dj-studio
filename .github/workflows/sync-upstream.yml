@@ -43,7 +43,7 @@ jobs:
       - name: Install Studio & test dependencies
         if: steps.check_token.outputs.has_token == 'true'
         run: |
-          sudo apt-get update && sudo apt-get install -y ffmpeg librubberband2
+          sudo apt-get update && sudo apt-get install -y ffmpeg && (sudo apt-get install -y librubberband3 || sudo apt-get install -y librubberband2 || true)
           pip install -e ".[dev]"
 
       - name: Sync rules & engine from Coxaexs/hoffle-ai-dj
