@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+
+# Node / Electron / Frontend
+node_modules/
+frontend/dist/
+desktop/dist/
+desktop/release/
+*.log
+
+# Local user data & audio (NEVER commit music, stems, secrets, or personal data)
+.env
+.env.*
+data/
+stems_cache/
+dj_brain/
+recordings/
+*.mp3
+*.flac
+*.ogg
+*.opus
+*.wav
+*.m4a
+*.aac
+*.aiff
+*.webm
+*.npy
+*.npz
+*.pt
+*.pth
+*.safetensors
+*.gguf
+*.sqlite
+*.sqlite3
+*.key
+*.pem
+
+# macOS / Linux / Editor
+.DS_Store
+Thumbs.db
+*.app/
+.idea/
+.vscode/

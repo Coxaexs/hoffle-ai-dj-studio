@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PYTHON="$ROOT/.venv/bin/python"
+PORT="${HOFFLE_PORT:-8742}"
+MODE="desktop"
+
+for arg in "$@"; do
+  case "$arg" in
+    --web) MODE="web" ;;
+    --headless) MODE="headless" ;;
+    --port=*) PORT="${arg#*=}" ;;
+    -h|--help)
+      echo "Hoffle AI DJ Studio Launcher"
+      echo "Usage: ./hoffle-dj [--web | --headless] [--port=8742]"
+      echo "  (default)   Launch native macOS / Linux desktop app"
+      echo "  --web       Launch local server and open in default web browser"
+      echo "  --headless  Run backend server only (no window)"
+      exit 0
+      ;;
+  esac
+done
+
+if [ ! -x "$PYTHON" ]; then
+  echo "Python virtualenv not found. Running ./install.sh first..."
+  "$ROOT/install.sh"
+fi
+
+if [ "$MODE" = "desktop" ] && [ -d "$ROOT/desktop/node_modules/electron" ]; then
+  export HOFFLE_PORT="$PORT"
+  exec npm --prefix "$ROOT/desktop" start
+fi
+
+if [ "$MODE" = "desktop" ]; then
+  echo "Electron desktop shell not installed; starting in browser mode (--web)."
+  MODE="web"
+fi
+
+if [ "$MODE" = "web" ]; then
+  (
+    sleep 1.6
+    URL="http://127.0.0.1:$PORT"
+    if command -v open >/dev/null 2>&1; then
+      open "$URL"
+    elif command -v xdg-open >/dev/null 2>&1; then
+      xdg-open "$URL"
+    else
+      echo "Open in browser: $URL"
+    fi
+  ) &
+fi
+
+exec "$PYTHON" -m backend.server --host 127.0.0.1 --port "$PORT"
