@@ -49,3 +49,4 @@ Thumbs.db
 *.app/
 .idea/
 .vscode/
+*.tsbuildinfo
