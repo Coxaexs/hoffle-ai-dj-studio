@@ -155,7 +155,7 @@ export const MixerPanel: React.FC<MixerPanelProps> = ({ state, proMode, onCmd })
     <div className="studio-panel rounded-2xl p-3.5 flex flex-col gap-3 min-w-0">
       {/* Main 2-channel + Center Master/FX Grid */}
       <div className="grid grid-cols-[1fr_minmax(108px,124px)_1fr] gap-2 items-start">
-        {renderChannel(deckA, '#ff8a1c')}
+        {renderChannel(deckA, '#f59e6e')}
 
         {/* Center Master & Beat FX column */}
         <div className="flex flex-col items-center gap-2.5">
@@ -251,22 +251,22 @@ export const MixerPanel: React.FC<MixerPanelProps> = ({ state, proMode, onCmd })
           )}
         </div>
 
-        {renderChannel(deckB, '#22d3ee')}
+        {renderChannel(deckB, '#a78bfa')}
       </div>
 
       {/* Crossfader */}
-      <div className="flex flex-col gap-1.5 pt-2 border-t border-white/5">
-        <div className="flex items-center justify-between text-[10px] font-bold text-slate-400">
-          <span className="text-amber-400">A</span>
+      <div className="flex flex-col gap-1.5 pt-2 border-t border-[var(--line)]">
+        <div className="flex items-center justify-between text-[10px] font-bold text-[var(--muted)]">
+          <span className="text-[#f59e6e]">A</span>
           <button
             onClick={() =>
               onCmd({ op: 'set_mixer', param: 'xf_curve', value: mixer.xf_curve === 'smooth' ? 'sharp' : 'smooth' })
             }
-            className="text-[9px] uppercase tracking-widest px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-slate-300"
+            className="text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-[var(--panel)] hover:bg-[var(--surface-2)] text-[var(--ink-2)]"
           >
-            XF Curve: {mixer.xf_curve}
+            Crossfader: {mixer.xf_curve}
           </button>
-          <span className="text-cyan-400">B</span>
+          <span className="text-[#a78bfa]">B</span>
         </div>
         <input
           type="range"

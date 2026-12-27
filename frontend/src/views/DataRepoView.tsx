@@ -293,7 +293,7 @@ export const DataRepoView: React.FC<DataRepoViewProps> = ({ onNotice }) => {
             </label>
             <label className="flex items-center gap-1.5 cursor-pointer">
               <input type="checkbox" checked={exportPush} onChange={(e) => setExportPush(e.target.checked)} />
-              Auto `git push` after commit
+              Auto <code className="text-[var(--violet)]">git push</code> after commit
             </label>
             <button
               onClick={exportRepo}

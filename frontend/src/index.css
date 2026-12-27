@@ -1,19 +1,110 @@
 @import "tailwindcss";
 
-@layer base {
-  :root {
-    color-scheme: dark;
-  }
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --rail-bg: #0f0d18;
+  --paper: #16131f;
+  --panel: #1a1628;
+  --surface: #1e1a2e;
+  --surface-2: #252040;
+  --screen-bg: #0c0a14;
+  --ink: #e8e3f5;
+  --ink-2: #c3bdd0;
+  --muted: #9d95bc;
+  --faint: #675f84;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.14);
+  --violet: #a78bfa;
+  --violet-hi: #c4b5fd;
+  --violet-fill: #6a4ddb;
+  --violet-hover: #7d63ec;
+  --violet-soft: rgba(167, 139, 250, 0.15);
+  --coral: #f59e6e;
+  --coral-soft: rgba(245, 158, 110, 0.16);
+  --deck-b: #a78bfa;
+  --deck-b-soft: rgba(167, 139, 250, 0.16);
+  --mint: #4ade80;
+  --rose: #fb7185;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.42), 0 2px 6px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 22px 54px rgba(0, 0, 0, 0.58), 0 4px 16px rgba(0, 0, 0, 0.4);
+  --ring: 0 0 0 3px rgba(167, 139, 250, 0.32);
+  --font-ui: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Fraunces", "Syne", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
 
+[data-theme="light"] {
+  color-scheme: light;
+  --rail-bg: #ebe6de;
+  --paper: #f6f3ed;
+  --panel: #efeae2;
+  --surface: #ffffff;
+  --surface-2: #f4f0e8;
+  --screen-bg: #110e1a;
+  --ink: #1d1b18;
+  --ink-2: #46413b;
+  --muted: #6e685f;
+  --faint: #8a8378;
+  --line: rgba(45, 35, 25, 0.1);
+  --line-strong: rgba(45, 35, 25, 0.18);
+  --violet: #6a4ddb;
+  --violet-hi: #593cc4;
+  --violet-fill: #6a4ddb;
+  --violet-hover: #583ec7;
+  --violet-soft: rgba(106, 77, 219, 0.12);
+  --coral: #d2622e;
+  --coral-soft: rgba(210, 98, 46, 0.13);
+  --deck-b: #6a4ddb;
+  --deck-b-soft: rgba(106, 77, 219, 0.12);
+  --mint: #248f50;
+  --rose: #dc3c59;
+  --shadow-sm: 0 1px 2px rgba(45, 35, 25, 0.06), 0 1px 3px rgba(45, 35, 25, 0.08);
+  --shadow-md: 0 8px 22px rgba(45, 35, 25, 0.09), 0 2px 6px rgba(45, 35, 25, 0.05);
+  --shadow-lg: 0 20px 44px rgba(45, 35, 25, 0.13), 0 4px 12px rgba(45, 35, 25, 0.06);
+  --ring: 0 0 0 3px rgba(106, 77, 219, 0.25);
+}
+
+@layer base {
   html,
   body,
   #root {
     height: 100%;
     margin: 0;
-    background: #07090d;
-    color: #eef2f8;
-    font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-feature-settings: "ss01", "cv11";
+    text-rendering: optimizeLegibility;
   }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease,
+      box-shadow 0.16s ease, transform 0.12s ease;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible {
+    outline: none;
+    box-shadow: var(--ring);
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 /* Electron macOS frameless drag region */
@@ -24,20 +115,43 @@
   -webkit-app-region: no-drag;
 }
 
+/* Hoffle Cozy Floating Sheet */
+.studio-panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-md);
+}
+
+[data-theme="dark"] .studio-panel {
+  background: linear-gradient(180deg, rgba(33, 28, 52, 0.92), rgba(22, 19, 34, 0.96));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), var(--shadow-md);
+}
+
+.hoffle-subcard {
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+.hoffle-screen {
+  background: var(--screen-bg);
+  border: 1px solid rgba(167, 139, 250, 0.16);
+  box-shadow: var(--shadow-lg);
+}
+
 /* Studio scrollbars */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
 }
 ::-webkit-scrollbar-track {
-  background: rgba(15, 18, 25, 0.4);
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.22);
+  background: color-mix(in srgb, var(--muted) 28%, transparent);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.4);
+  background: color-mix(in srgb, var(--muted) 48%, transparent);
 }
 
 /* Custom vertical & horizontal DJ faders */
@@ -55,18 +169,18 @@ input[type='range'].dj-vfader.pitch {
 input[type='range'].dj-vfader::-webkit-slider-runnable-track {
   width: 6px;
   border-radius: 999px;
-  background: linear-gradient(180deg, #0b0e14, #171c26);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--ink) 12%, var(--rail-bg));
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 input[type='range'].dj-vfader::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 30px;
-  height: 16px;
-  margin-left: -12px;
-  border-radius: 4px;
-  background: linear-gradient(90deg, #64748b, #f1f5f9 48%, #475569);
-  border: 1px solid #020617;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.75);
+  width: 28px;
+  height: 15px;
+  margin-left: -11px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #7c7498, #f3f0fc 48%, #5e5678);
+  border: 1px solid rgba(10, 8, 18, 0.85);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
 }
 
 input[type='range'].dj-hfader {
@@ -78,22 +192,16 @@ input[type='range'].dj-hfader {
 input[type='range'].dj-hfader::-webkit-slider-runnable-track {
   height: 6px;
   border-radius: 999px;
-  background: #0a0d12;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--ink) 12%, var(--rail-bg));
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 input[type='range'].dj-hfader::-webkit-slider-thumb {
   -webkit-appearance: none;
   width: 22px;
-  height: 32px;
-  margin-top: -13px;
-  border-radius: 4px;
-  background: linear-gradient(180deg, #e2e8f0, #94a3b8 50%, #475569);
-  border: 1px solid #020617;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.8);
-}
-
-.studio-panel {
-  background: linear-gradient(180deg, rgba(24, 28, 38, 0.94), rgba(14, 17, 24, 0.98));
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 12px 32px rgba(0, 0, 0, 0.45);
+  height: 30px;
+  margin-top: -12px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #f3f0fc, #b6aed2 50%, #645c82);
+  border: 1px solid rgba(10, 8, 18, 0.85);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
 }

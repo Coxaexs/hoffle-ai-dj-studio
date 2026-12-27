@@ -19,7 +19,7 @@ export const RotaryKnob: React.FC<RotaryKnobProps> = ({
   min,
   max,
   defaultValue = 0,
-  color = '#22d3ee',
+  color = '#a78bfa',
   formatValue,
   onChange,
   size = 46,

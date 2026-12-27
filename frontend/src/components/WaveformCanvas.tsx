@@ -61,7 +61,7 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({ deck, wave, acce
 
     ctx.save();
     ctx.scale(dpr, dpr);
-    ctx.fillStyle = '#05070b';
+    ctx.fillStyle = '#090711';
     ctx.fillRect(0, 0, w, h);
 
     const midY = h / 2;

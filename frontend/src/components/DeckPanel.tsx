@@ -36,12 +36,12 @@ const HOTCUE_COLORS = [
 ];
 
 const STEM_META: Array<{ id: string; label: string; color: string; extra?: boolean }> = [
-  { id: 'drums', label: 'DRUMS', color: '#ff8a1c' },
-  { id: 'bass', label: 'BASS', color: '#3b82f6' },
-  { id: 'vocals', label: 'VOCALS', color: '#ec4899' },
-  { id: 'other', label: 'MUSIC', color: '#2fe07a' },
-  { id: 'guitar', label: 'GUITAR', color: '#facc15', extra: true },
-  { id: 'piano', label: 'PIANO', color: '#a855f7', extra: true },
+  { id: 'drums', label: 'Drums', color: '#f59e6e' },
+  { id: 'bass', label: 'Bass', color: '#7c5cbf' },
+  { id: 'vocals', label: 'Vocals', color: '#f472b6' },
+  { id: 'other', label: 'Music', color: '#4ade80' },
+  { id: 'guitar', label: 'Guitar', color: '#fbbf24', extra: true },
+  { id: 'piano', label: 'Piano', color: '#a78bfa', extra: true },
 ];
 
 export const DeckPanel: React.FC<DeckPanelProps> = ({
@@ -53,7 +53,7 @@ export const DeckPanel: React.FC<DeckPanelProps> = ({
   onOpenLibraryForDeck,
 }) => {
   const [padTab, setPadTab] = useState<'hotcue' | 'loop' | 'jump'>('hotcue');
-  const accent = deck.name === 'A' ? '#ff8a1c' : '#22d3ee';
+  const accent = deck.name === 'A' ? '#f59e6e' : '#a78bfa';
   const d = deck.name;
 
   const liveBpm = deck.bpm ? deck.bpm * (1 + deck.pitch / 100) : null;
@@ -66,7 +66,14 @@ export const DeckPanel: React.FC<DeckPanelProps> = ({
   };
 
   return (
-    <div className="studio-panel rounded-2xl p-3.5 flex flex-col gap-3 min-w-0">
+    <div
+      className="studio-panel rounded-2xl p-4 flex flex-col gap-3 min-w-0"
+      style={
+        deck.playing
+          ? { boxShadow: `0 0 0 1px ${accent}44, var(--shadow-md)` }
+          : undefined
+      }
+    >
       {/* Deck header */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">

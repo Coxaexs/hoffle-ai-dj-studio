@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowUpDown, ListMusic, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { ArrowUpDown, Database, FolderOpen, ListMusic, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { api, formatClock } from '../api/client';
 import type { BoothState, WaveData } from '../api/types';
 import { AiControlBar } from '../components/AiControlBar';
@@ -8,14 +8,17 @@ import { DeckPanel } from '../components/DeckPanel';
 import { LyricsTicker } from '../components/LyricsTicker';
 import { MixerPanel } from '../components/MixerPanel';
 import { WaveformCanvas } from '../components/WaveformCanvas';
+import { UI_COPY, type UiLang } from '../i18n';
 
 interface BoothViewProps {
   state: BoothState;
   waves: { A: WaveData | null; B: WaveData | null };
   proMode: boolean;
+  lang: UiLang;
   onCmd: (body: Record<string, unknown>) => void;
   onUnlockAudio: () => void;
   onOpenLibraryForDeck: (deck: 'A' | 'B') => void;
+  onOpenRepos: () => void;
   onAddFilesClick: () => void;
   onNotice: (msg: string) => void;
 }
@@ -24,9 +27,11 @@ export const BoothView: React.FC<BoothViewProps> = ({
   state,
   waves,
   proMode,
+  lang,
   onCmd,
   onUnlockAudio,
   onOpenLibraryForDeck,
+  onOpenRepos,
   onAddFilesClick,
   onNotice,
 }) => {
@@ -34,6 +39,8 @@ export const BoothView: React.FC<BoothViewProps> = ({
   const masterName = mixer.master_deck || (decks.A.playing ? 'A' : decks.B.playing ? 'B' : 'A');
   const activeDeck = decks[masterName];
   const anyPlaying = decks.A.playing || decks.B.playing;
+  const nothingLoaded = !decks.A.loaded && !decks.B.loaded && crate.length === 0;
+  const t = UI_COPY[lang].booth;
 
   const smartOrder = async () => {
     try {
@@ -45,24 +52,56 @@ export const BoothView: React.FC<BoothViewProps> = ({
   };
 
   return (
-    <div className="flex flex-col gap-3 max-w-[1620px] mx-auto w-full">
-      {/* Master Top Screen: Club Visualizer + Dual RGB Waveforms + Transition Ribbon + Synced Lyrics */}
-      <div className="rounded-2xl bg-[#090c11] border border-white/10 p-2.5 shadow-[0_18px_45px_rgba(0,0,0,0.65)] flex flex-col gap-2">
+    <div className="flex flex-col gap-3.5 max-w-[1620px] mx-auto w-full">
+      {/* Welcoming First-Run Onboarding Card when empty */}
+      {nothingLoaded && (
+        <div className="studio-panel rounded-2xl p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-[var(--violet)]/30">
+          <div className="space-y-1 max-w-2xl">
+            <h1 className="font-display text-xl font-semibold text-[var(--ink)]">{t.emptyTitle}</h1>
+            <p className="text-sm text-[var(--ink-2)] leading-relaxed">{t.emptyBody}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              onClick={onAddFilesClick}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--violet-fill)] hover:bg-[var(--violet-hover)] text-white text-xs font-bold shadow-sm"
+            >
+              <Plus className="w-3.5 h-3.5" /> {t.addFiles}
+            </button>
+            <button
+              onClick={() => onOpenLibraryForDeck('A')}
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--panel)] hover:bg-[var(--surface-2)] border border-[var(--line-strong)] text-[var(--ink)] text-xs font-semibold"
+            >
+              <FolderOpen className="w-3.5 h-3.5 text-[var(--coral)]" /> {t.openLibrary}
+            </button>
+            <button
+              onClick={onOpenRepos}
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--panel)] hover:bg-[var(--surface-2)] border border-[var(--line-strong)] text-[var(--ink)] text-xs font-semibold"
+            >
+              <Database className="w-3.5 h-3.5 text-[var(--violet)]" /> {t.connectRepo}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Master Studio Screen: Club Visualizer + Dual RGB Waveforms + Transition Ribbon + Synced Lyrics */}
+      <div className="hoffle-screen rounded-2xl p-2.5 flex flex-col gap-2 text-[#e8e3f5]">
         <ClubVisualizer lights={state.lights} active={anyPlaying && !state.paused} />
 
         {/* Dual Stacked Waveforms */}
-        <div className="rounded-xl overflow-hidden border border-white/10 bg-[#05070b]">
-          {/* Deck A Strip */}
-          <div className="flex items-center justify-between px-3 py-1 bg-gradient-to-r from-amber-500/10 to-transparent border-b border-white/5 text-xs">
+        <div className="rounded-xl overflow-hidden border border-white/10 bg-[#08060e]">
+          {/* Deck A Strip (Warm Coral accent) */}
+          <div className="flex items-center justify-between px-3 py-1.5 bg-gradient-to-r from-[#f59e6e]/15 to-transparent border-b border-white/5 text-xs">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="font-black text-amber-400">A</span>
+              <span className="font-black text-[#f59e6e]">A</span>
               <span className="font-semibold text-white truncate">{decks.A.title || 'Empty Deck'}</span>
-              {decks.A.artist && <span className="text-slate-400 truncate hidden sm:inline">— {decks.A.artist}</span>}
+              {decks.A.artist && <span className="text-[#9d95bc] truncate hidden sm:inline">— {decks.A.artist}</span>}
             </div>
             <div className="flex items-center gap-3 font-mono text-[11px] shrink-0">
-              {decks.A.camelot && <span className="text-amber-300 font-bold">{decks.A.camelot}</span>}
-              <span className="text-slate-300">{decks.A.bpm ? `${(decks.A.bpm * (1 + decks.A.pitch / 100)).toFixed(1)} BPM` : '—'}</span>
-              <span className="text-slate-400">
+              {decks.A.camelot && <span className="text-[#f59e6e] font-bold">{decks.A.camelot}</span>}
+              <span className="text-[#e8e3f5]">
+                {decks.A.bpm ? `${(decks.A.bpm * (1 + decks.A.pitch / 100)).toFixed(1)} BPM` : '—'}
+              </span>
+              <span className="text-[#9d95bc]">
                 {formatClock(decks.A.pos)} / {formatClock(decks.A.duration)}
               </span>
             </div>
@@ -70,28 +109,28 @@ export const BoothView: React.FC<BoothViewProps> = ({
           <WaveformCanvas
             deck={decks.A}
             wave={waves.A}
-            accent="#ff8a1c"
+            accent="#f59e6e"
             onSeek={(sec) => onCmd({ op: 'seek', deck: 'A', value: sec })}
           />
 
           {/* AI Transition Status Ribbon */}
-          <div className="flex items-center gap-3 px-3 py-1.5 bg-[#080b10] border-y border-white/10 text-[11px]">
-            <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+          <div className="flex items-center gap-3 px-3 py-1.5 bg-[#110d1b] border-y border-white/10 text-[11px]">
+            <Sparkles className="w-3.5 h-3.5 text-[#a78bfa] shrink-0" />
             {transition ? (
               <>
                 <span className="font-bold text-white shrink-0">
-                  {transition.started ? 'MIXING:' : 'PLANNED:'} {transition.label} ({transition.from} → {transition.to})
+                  {transition.started ? 'Mixing:' : 'Planned:'} {transition.label} ({transition.from} → {transition.to})
                   {!transition.started && transition.starts_in_beats != null
                     ? ` in ${Math.max(0, Math.round(transition.starts_in_beats))} beats`
                     : ''}
                 </span>
                 <div className="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
                   <div
-                    className="h-full bg-gradient-to-r from-amber-400 to-cyan-400 transition-[width] duration-100"
+                    className="h-full bg-gradient-to-r from-[#f59e6e] via-[#c4b5fd] to-[#a78bfa] transition-[width] duration-100"
                     style={{ width: `${Math.round((transition.progress || 0) * 100)}%` }}
                   />
                 </div>
-                <span className="font-mono text-slate-400 shrink-0">
+                <span className="font-mono text-[#9d95bc] shrink-0">
                   {transition.beats} beats {transition.why ? `· ${transition.why}` : ''}
                 </span>
                 <button
@@ -102,18 +141,18 @@ export const BoothView: React.FC<BoothViewProps> = ({
                 </button>
               </>
             ) : (
-              <div className="flex-1 flex items-center justify-between gap-2 text-slate-400 truncate">
+              <div className="flex-1 flex items-center justify-between gap-2 text-[#9d95bc] truncate">
                 <span className="truncate">
                   {auto.on
                     ? auto.mode === 'real'
-                      ? `Real DJ (${auto.vibe.toUpperCase()}) · ${
+                      ? `Real DJ (${auto.vibe}) · ${
                           auto.real?.next_title ? `Next up: ${auto.real.next_title}` : 'Listening & planning next phrase…'
                         }`
-                      : `Auto DJ (${auto.style}) · Ready for seamless phrase transition`
-                    : 'Manual Mode · Full control over both decks'}
+                      : `Auto DJ (${auto.style}) · Ready for phrase-aligned transition`
+                    : 'Manual Mode · Full hands-on control over both decks'}
                 </span>
                 {state.loops.length > 0 && (
-                  <span className="text-purple-300 font-semibold shrink-0">
+                  <span className="text-[#c4b5fd] font-semibold shrink-0">
                     Loop layer: {state.loops[0].part} ({state.loops[0].title})
                   </span>
                 )}
@@ -121,23 +160,25 @@ export const BoothView: React.FC<BoothViewProps> = ({
             )}
           </div>
 
-          {/* Deck B Strip */}
+          {/* Deck B Strip (Hoffle Lavender accent) */}
           <WaveformCanvas
             deck={decks.B}
             wave={waves.B}
-            accent="#22d3ee"
+            accent="#a78bfa"
             onSeek={(sec) => onCmd({ op: 'seek', deck: 'B', value: sec })}
           />
-          <div className="flex items-center justify-between px-3 py-1 bg-gradient-to-r from-cyan-500/10 to-transparent border-t border-white/5 text-xs">
+          <div className="flex items-center justify-between px-3 py-1.5 bg-gradient-to-r from-[#a78bfa]/15 to-transparent border-t border-white/5 text-xs">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="font-black text-cyan-400">B</span>
+              <span className="font-black text-[#a78bfa]">B</span>
               <span className="font-semibold text-white truncate">{decks.B.title || 'Empty Deck'}</span>
-              {decks.B.artist && <span className="text-slate-400 truncate hidden sm:inline">— {decks.B.artist}</span>}
+              {decks.B.artist && <span className="text-[#9d95bc] truncate hidden sm:inline">— {decks.B.artist}</span>}
             </div>
             <div className="flex items-center gap-3 font-mono text-[11px] shrink-0">
-              {decks.B.camelot && <span className="text-cyan-300 font-bold">{decks.B.camelot}</span>}
-              <span className="text-slate-300">{decks.B.bpm ? `${(decks.B.bpm * (1 + decks.B.pitch / 100)).toFixed(1)} BPM` : '—'}</span>
-              <span className="text-slate-400">
+              {decks.B.camelot && <span className="text-[#c4b5fd] font-bold">{decks.B.camelot}</span>}
+              <span className="text-[#e8e3f5]">
+                {decks.B.bpm ? `${(decks.B.bpm * (1 + decks.B.pitch / 100)).toFixed(1)} BPM` : '—'}
+              </span>
+              <span className="text-[#9d95bc]">
                 {formatClock(decks.B.pos)} / {formatClock(decks.B.duration)}
               </span>
             </div>
@@ -149,10 +190,10 @@ export const BoothView: React.FC<BoothViewProps> = ({
       </div>
 
       {/* AI DJ Command Bar */}
-      <AiControlBar state={state} proMode={proMode} onCmd={onCmd} onUnlockAudio={onUnlockAudio} />
+      <AiControlBar state={state} proMode={proMode} lang={lang} onCmd={onCmd} onUnlockAudio={onUnlockAudio} />
 
       {/* Main Console Grid: Deck A | Center Mixer | Deck B */}
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(310px,370px)_minmax(0,1fr)] gap-3 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(310px,370px)_minmax(0,1fr)] gap-3.5 items-start">
         <DeckPanel
           deck={decks.A}
           isMaster={masterName === 'A'}
@@ -188,79 +229,79 @@ export const BoothView: React.FC<BoothViewProps> = ({
       </div>
 
       {/* Compact Live Crate / Up Next Drawer */}
-      <div className="studio-panel rounded-2xl p-3.5 flex flex-col gap-2.5">
+      <div className="studio-panel rounded-2xl p-4 flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <ListMusic className="w-4 h-4 text-amber-400" />
-            <span className="text-xs font-extrabold tracking-widest uppercase text-slate-200">
-              Live Crate / Up Next ({crate.length})
+            <ListMusic className="w-4 h-4 text-[var(--violet)]" />
+            <span className="font-display text-sm font-semibold text-[var(--ink)]">
+              {t.crateTitle} <span className="text-[var(--muted)] font-mono text-xs">({crate.length})</span>
             </span>
           </div>
           <div className="flex items-center gap-2">
             <button
               onClick={onAddFilesClick}
-              className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-200 text-xs font-bold"
+              className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--coral-soft)] hover:brightness-110 border border-[var(--coral)]/30 text-[var(--coral)] text-xs font-bold"
             >
-              <Plus className="w-3.5 h-3.5" /> Add Audio Files
+              <Plus className="w-3.5 h-3.5" /> {t.addFiles}
             </button>
             <button
               onClick={smartOrder}
               disabled={crate.length < 3}
-              className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 text-purple-200 text-xs font-bold disabled:opacity-35"
+              className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--violet-soft)] hover:brightness-110 border border-[var(--violet)]/30 text-[var(--violet)] text-xs font-bold disabled:opacity-35"
               title="Reorder queue for smoothest BPM, Camelot key, and energy progression"
             >
-              <ArrowUpDown className="w-3.5 h-3.5" /> Smart Harmonic Order
+              <ArrowUpDown className="w-3.5 h-3.5" /> {t.smartOrder}
             </button>
             {crate.length > 0 && (
               <button
                 onClick={() => api.clearQueue()}
-                className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 text-xs font-semibold"
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--panel)] hover:bg-rose-500/15 text-[var(--muted)] hover:text-[var(--rose)] text-xs font-semibold"
               >
-                <Trash2 className="w-3 h-3" /> Clear
+                <Trash2 className="w-3 h-3" /> {t.clear}
               </button>
             )}
           </div>
         </div>
 
         {crate.length === 0 ? (
-          <div className="text-center py-4 text-xs text-slate-500 border border-dashed border-white/10 rounded-xl">
-            Queue is empty. Drop MP3 / FLAC / OGG / WAV files anywhere, add tracks in Library, or click{' '}
-            <strong className="text-amber-300">START AI DJ SET</strong> to auto-fill from your library.
+          <div className="text-center py-4 text-xs text-[var(--muted)] border border-dashed border-[var(--line-strong)] rounded-xl">
+            Queue is empty. Drop MP3 / FLAC / OGG / WAV files anywhere, add tracks in Library, or press{' '}
+            <strong className="text-[var(--violet)]">{t.startSet}</strong> to auto-fill from your library.
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-1.5 max-h-[190px] overflow-y-auto pr-1">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2 max-h-[190px] overflow-y-auto pr-1">
             {crate.slice(0, 24).map((item, idx) => (
               <div
                 key={`${item.id || item.title}-${idx}`}
-                className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/5 group"
+                className="flex items-center gap-2.5 px-3 py-2 rounded-xl hoffle-subcard hover:border-[var(--violet)]/40 group"
               >
-                <span className="text-[10px] font-mono text-slate-500 w-4">{idx + 1}</span>
+                <span className="text-[10px] font-mono text-[var(--muted)] w-4">{idx + 1}</span>
                 <div className="flex-1 min-w-0">
-                  <div className="text-xs font-semibold text-white truncate">{item.title}</div>
-                  <div className="text-[10px] text-slate-400 truncate flex items-center gap-1.5">
+                  <div className="text-xs font-semibold text-[var(--ink)] truncate">{item.title}</div>
+                  <div className="text-[10px] text-[var(--muted)] truncate flex items-center gap-1.5">
                     <span>{item.artist || 'Local Track'}</span>
-                    {item.bpm && <span className="text-slate-300 font-mono">{item.bpm} BPM</span>}
-                    {item.camelot && <span className="text-amber-300 font-bold">{item.camelot}</span>}
+                    {item.bpm && <span className="text-[var(--ink-2)] font-mono">{item.bpm} BPM</span>}
+                    {item.camelot && <span className="text-[var(--coral)] font-bold">{item.camelot}</span>}
                   </div>
                 </div>
-                <div className="flex items-center gap-1 opacity-75 group-hover:opacity-100">
+                <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100">
                   <button
                     onClick={() => onCmd({ op: 'load', deck: 'A', index: idx })}
-                    className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 hover:bg-amber-500/35 text-[10px] font-black"
+                    className="px-1.5 py-0.5 rounded-md bg-[var(--coral-soft)] text-[var(--coral)] text-[10px] font-black"
                     title="Load into Deck A"
                   >
                     A
                   </button>
                   <button
                     onClick={() => onCmd({ op: 'load', deck: 'B', index: idx })}
-                    className="px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 hover:bg-cyan-500/35 text-[10px] font-black"
+                    className="px-1.5 py-0.5 rounded-md bg-[var(--violet-soft)] text-[var(--violet)] text-[10px] font-black"
                     title="Load into Deck B"
                   >
                     B
                   </button>
                   <button
                     onClick={() => api.removeFromQueue(idx)}
-                    className="p-1 text-slate-500 hover:text-rose-400"
+                    className="p-1 text-[var(--muted)] hover:text-[var(--rose)]"
                     title="Remove from queue"
                   >
                     <Trash2 className="w-3 h-3" />

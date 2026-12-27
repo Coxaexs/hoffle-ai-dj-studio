@@ -1,31 +1,76 @@
-# Hoffle AI DJ Studio
+<p align="center">
+  <img src="docs/banner.svg" alt="Hoffle AI DJ Studio" width="100%" />
+</p>
 
-**An open-source, 100% local AI DJ booth, live stem mixer, Whisper lyrics aligner, and shareable DJ Brain studio for macOS & Linux.**
+<p align="center">
+  <a href="https://hoffle.online"><img src="https://img.shields.io/badge/Part%20of-Hoffle-6a4ddb?style=for-the-badge" alt="Part of Hoffle" /></a>
+  <img src="https://img.shields.io/badge/Platform-macOS%20%7C%20Linux-1e1a2e?style=for-the-badge" alt="macOS and Linux" />
+  <img src="https://img.shields.io/badge/Audio-MP3%20%7C%20FLAC%20%7C%20OGG%20%7C%20WAV-f59e6e?style=for-the-badge" alt="Audio Formats" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-4ade80?style=for-the-badge" alt="MIT License" /></a>
+</p>
 
-Born from the [Hoffle AI DJ](https://github.com/Coxaexs/hoffle-ai-dj) real-time DSP & ML engine, **Hoffle AI DJ Studio** packages the full autonomous club DJ experience into a sleek local desktop application that runs completely on your own computer — no cloud servers, no subscriptions, no lock-in.
+<p align="center">
+  <strong>An open-source, 100% local AI DJ booth, live stem mixer, Whisper word-timing aligner, and shareable DJ Brain studio.</strong><br/>
+  No cloud servers. No subscriptions. Runs completely on your own computer — built in the <a href="https://hoffle.online">Hoffle</a> ecosystem.
+</p>
 
 ---
 
-## Highlights
+## Live Booth Showcase
 
-- **Plays Any Local Audio Format**: Drop in **MP3, FLAC, OGG, OPUS, WAV, M4A, AAC, AIFF** files or scan entire music folders. Plays directly from disk with zero cloud uploads.
+<p align="center">
+  <img src="docs/screenshots/booth-live.png" alt="Hoffle AI DJ Studio — Live Booth mixing Deck A into Deck B with 3-band RGB waveforms, Club React lights, jog wheels and mixer" width="100%" />
+</p>
+
+<p align="center">
+  <em>Live Booth in Hoffle Cozy Dark theme: Club React visualizer, dual 3-band RGB waveforms, Real DJ AI live filter sweep, Warm Coral (Deck A) &amp; Lavender (Deck B) platters, and center 2-channel mixer. Also includes Warm Light theme and EN / TR toggle.</em>
+</p>
+
+### Word-Synced Karaoke Lyrics & Real DJ Follow Lyrics
+
+<p align="center">
+  <img src="docs/screenshots/booth-lyrics.png" alt="Word-by-word synced karaoke lyrics ticker and Real DJ AI transitions" width="100%" />
+</p>
+
+---
+
+## Prep Lab & Custom Transition Curve Editor
+
+<table>
+  <tr>
+    <td width="50%">
+      <img src="docs/screenshots/prep-lab.png" alt="Prep Lab — Batch audio analysis, Apple Silicon MPS detection, and 1-click AI modules" />
+      <p align="center"><strong>Prep Lab</strong> — Batch pre-analyze your library, monitor hardware acceleration (Apple MPS / CUDA / CPU), and 1-click install Demucs, Whisper, or CLAP.</p>
+    </td>
+    <td width="50%">
+      <img src="docs/screenshots/mix-editor.png" alt="Mix Editor — Custom multi-lane transition curves for Volume, Bass EQ, Filter, Stems, and Echo" />
+      <p align="center"><strong>Custom Mix Editor</strong> — Draw exact beat-by-beat curves for Volume, Bass EQ, Filter, Stems &amp; Echo between any two songs, preview audio, and save.</p>
+    </td>
+  </tr>
+</table>
+
+---
+
+## Why Hoffle AI DJ Studio?
+
+- **Any Local Audio File**: Drop in **MP3, FLAC, OGG, OPUS, WAV, M4A, AAC, AIFF** files or scan entire music folders. Plays directly from disk — nothing is uploaded anywhere.
 - **Pre-Analyze OR Mix On-The-Go**:
-  - **On-the-Go**: Drag any track onto Deck A or Deck B — BPM, Albrecht-Shanahan Camelot key, energy, 3-band RGB waveform, and EBU R128 LUFS are ready in under a second, while optional stem separation & lyrics run silently in the background.
-  - **Batch Prep Lab**: Pre-analyze your whole library ahead of time for instant studio-grade 4-stem/6-stem mixing, kick-locked beat grids, synced lyrics, and mood stations.
+  - **On-the-Go**: Drag any track onto Deck A or Deck B — BPM, Albrecht-Shanahan Camelot key, energy, 3-band RGB waveform, and EBU R128 LUFS are ready in under a second, while optional stems & lyrics process silently in the background.
+  - **Batch Prep Lab**: Pre-analyze your whole library ahead of time for instant club-grade 4-stem/6-stem transitions, kick-locked beat grids, synced lyrics, and mood stations.
 - **Real DJ AI & Auto DJ Engine**:
-  - **Real DJ Mode**: Plans phrase-aligned sets with energy arcs (`Chill` / `Club` / `Hype`), harmonic Camelot key matching, 8 Mood Stations (`Heavy Rock`, `Indie`, `Sad`, `Pop`, `Dreamy`, `Party`, `Türkçe`, `Chill`), live flourishes, hook loops, vinyl spinback/brake, and 14 transition styles (`Stem Swap`, `Mashup`, `Acapella Over`, `Drum Bridge`, `Guitar Ride`, `Blend + Bass Swap`, `Filter Sweep`, `Echo Out`, `Loop Roll Drop`, etc.).
-  - **Live Stem Isolation**: Real-time Drums / Bass / Vocals / Music (+ Guitar & Piano with `htdemucs_6s`) with Apple Silicon **MPS**, **NVIDIA CUDA**, and CPU support.
+  - **Real DJ Mode**: Plans phrase-aligned sets with energy arcs (`Chill` / `Club` / `Hype`), harmonic Camelot key matching, 8 Mood Stations (`Heavy Rock`, `Indie`, `Sad`, `Pop`, `Dreamy`, `Party`, `Türkçe`, `Chill`), live flourishes, hook loops, vinyl brake/spinback, and 14 transition styles (`Stem Swap`, `Mashup`, `Acapella Over`, `Drum Bridge`, `Guitar Ride`, `Blend + Bass Swap`, `Filter Sweep`, `Echo Out`, `Loop Roll Drop`, etc.).
+  - **Live 4 & 6-Stem Isolation**: Real-time Drums / Bass / Vocals / Music (+ Guitar & Piano with `htdemucs_6s`) accelerated on Apple Silicon **MPS**, **NVIDIA CUDA**, or **CPU**.
   - **Rubber Band Key Lock**: Real-time pitch-preserving time stretching (CDJ Master Tempo) via `librubberband`.
-  - **Club Performance Moves & Synthesized Sampler**: Build & Drop, Acapella, Beat Break, Stutter, Echo Throw, plus 8 synthesized studio pads (Air Horn, Dub Siren, 808 Boom, Riser, Clap, Laser, Vinyl Rewind, Scratch).
-- **Open-Source Lyrics, Local Whisper & Follow Lyrics**:
-  - Fetches free synced lyrics from **LRCLIB** (no API key required).
-  - Supports **your own optional API keys** (Musixmatch RapidAPI or any custom lyrics endpoint).
-  - Runs **local Whisper (`faster-whisper`)** transcription and optional **MMS forced alignment (`torchaudio`)** on isolated vocal stems for word-by-word karaoke display and Real DJ's **Follow Lyrics** mode (never cuts a song mid-sentence!).
-- **Custom Multi-Lane Transition Editor**: Draw exact beat-by-beat curves for Volume, Bass EQ, Filter, Stems, and Echo between any two songs, preview rendered audio, and save for automatic playback whenever those two songs meet.
+  - **Live Club Moves & Synthesized Sampler**: Build & Drop, Acapella, Beat Break, Stutter, Echo Throw, plus 8 synthesized studio pads (Horn, Dub Siren, 808 Boom, Riser, Clap, Laser, Vinyl Rewind, Scratch).
+- **Open-Source Lyrics & Local Whisper**:
+  - Free synced lyrics from **LRCLIB** (no API key needed).
+  - Bring-your-own optional API keys (Musixmatch RapidAPI or any custom lyrics endpoint).
+  - **Local Whisper (`faster-whisper`)** transcription on your vocal stem (or full audio) + optional **MMS Forced Aligner** (`torchaudio`) for word-by-word karaoke display and Real DJ's **Follow Lyrics** mode (never cuts a song mid-sentence!).
 - **Shareable `ai-dj-data` Git Repositories**:
-  - Connect any local folder or GitHub repository (public or private) in the `hoffle-ai-dj-data` layout to import pre-analyzed DJ Brains (CLAP similarity embeddings, song structure maps, mood stations, custom mixes, LUFS, word timings).
-  - Export, automatically privacy/secret-scan (blocks audio files, `.env`, API keys, tokens, and files > 95 MB), commit, and push **your own** `ai-dj-data` repo!
-- **Live Set Recorder**: Record your live AI DJ sets directly to lossless **FLAC**, **WAV**, or **320 kbps MP3**.
+  - Connect any local folder or GitHub repository (public or private) in the `hoffle-ai-dj-data` layout to import pre-analyzed DJ Brains (CLAP similarity embeddings, song structure maps, mood stations, custom pair mixes, LUFS, word timings).
+  - Export, automatically privacy/secret-scan (blocks audio binaries, `.env`, API keys, tokens, and files > 95 MB), commit, and push **your own** `ai-dj-data` repo!
+- **Built-in Live Set Recorder**: Record your live AI DJ sets directly to lossless **FLAC**, **WAV**, or **320 kbps MP3**.
+- **Hoffle Cozy UX**: Built with Hoffle's Cozy Dark & Warm Light themes, bilingual **EN / TR** switch, Simple & Pro modes, and keyboard shortcuts (`Space`, `M`, `1/2`, `R`, `?`).
 
 ---
 
@@ -78,6 +123,18 @@ cd hoffle-ai-dj-studio
 
 ---
 
+## Keyboard Shortcuts
+
+| Key | Action |
+|---|---|
+| `Space` | Start / Pause / Resume AI DJ Set |
+| `M` | Mix Now (beat-matched live transition into next track) |
+| `1` / `2` | Play / Pause Deck A or Deck B |
+| `R` | Start / Stop live FLAC / WAV / MP3 set recording |
+| `?` | Toggle keyboard shortcuts overlay |
+
+---
+
 ## Architecture
 
 ```
@@ -96,7 +153,7 @@ hoffle-ai-dj-studio/
 │   │   ├── stations.py          # 8 Mood Stations & weighted radio laps
 │   │   ├── club.py              # 50fps multi-band reactive visualizer envelopes
 │   │   ├── mixes.py             # Per-pair multi-lane custom transition curves
-│   │   ├── lufs.py / melody.py / words.py / loops.py / samples.py
+│   │   └── lufs.py / melody.py / words.py / loops.py / samples.py
 │   └── services/
 │       ├── audio_out.py         # 48kHz AudioWorklet streamer + PortAudio + FLAC/WAV/MP3 recorder
 │       ├── library.py           # Local scanner (MP3/FLAC/OGG/WAV/M4A), artwork & LocalCrate
