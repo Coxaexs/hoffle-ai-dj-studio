@@ -190,6 +190,14 @@ def get(out_info, in_info):
     return entry.get("mix") if entry else None
 
 
+def drawn(out_info, in_info):
+    """Whether somebody drew this pair's mix, or picked it: not one the DJ practised by itself."""
+    pair = _pair(out_info, in_info)
+    with _lock:
+        entry = _load().get(pair) if pair else None
+    return bool(entry) and entry.get("by") != "oracle-rehearse"
+
+
 def put(out_info, in_info, spec, by=None):
     pair = _pair(out_info, in_info)
     if not pair:

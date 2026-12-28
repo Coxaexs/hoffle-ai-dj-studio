@@ -8,6 +8,7 @@ import {
   Pause,
   Play,
   Radio,
+  Scissors,
   Sparkles,
   Wand2,
 } from 'lucide-react';
@@ -42,6 +43,15 @@ export const AiControlBar: React.FC<AiControlBarProps> = ({ state, proMode, lang
   const { auto, paused } = state;
   const anyPlaying = state.decks.A.playing || state.decks.B.playing;
   const t = UI_COPY[lang].booth;
+
+  // What Real DJ has prepared inside the songs on the decks, e.g. "Deck A: a breath 1:04".
+  const prepared = Object.entries(auto.real?.moves ?? {})
+    .map(([deck, moves]) => {
+      const list = moves.map((m) => `${m.name} ${Math.floor(m.at / 60)}:${String(Math.floor(m.at % 60)).padStart(2, '0')}`);
+      return `Deck ${deck}: ${list.join(', ') || t.songMovesNone}`;
+    })
+    .join(' · ');
+  const movesTitle = prepared ? `${t.songMovesHint}\n${prepared}` : t.songMovesHint;
 
   const trigger = (body: Record<string, unknown>) => {
     onUnlockAudio();
@@ -175,6 +185,19 @@ export const AiControlBar: React.FC<AiControlBarProps> = ({ state, proMode, lang
           title="Follow Lyrics: Real DJ times transitions & loops around sung lines so vocals are never cut mid-word"
         >
           <Mic2 className="w-3 h-3" /> Follow Lyrics
+        </button>
+
+        <button
+          onClick={() => trigger({ op: 'auto', moves: auto.moves === false })}
+          disabled={!state.stems.available}
+          className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border disabled:opacity-35 ${
+            auto.moves !== false && state.stems.available
+              ? 'bg-[var(--violet-soft)] text-[var(--violet)] border-[var(--violet)]/40'
+              : 'bg-[var(--panel)] text-[var(--muted)] border-[var(--line)]'
+          }`}
+          title={movesTitle}
+        >
+          <Scissors className="w-3 h-3" /> {t.songMoves}
         </button>
 
         <button

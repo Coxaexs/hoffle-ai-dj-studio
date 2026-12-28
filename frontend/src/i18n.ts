@@ -24,6 +24,9 @@ export const UI_COPY: Record<
       autoDj: string;
       realDj: string;
       anyMood: string;
+      songMoves: string;
+      songMovesHint: string;
+      songMovesNone: string;
       crateTitle: string;
       addFiles: string;
       smartOrder: string;
@@ -63,6 +66,9 @@ export const UI_COPY: Record<
       autoDj: 'Auto DJ',
       realDj: 'Real DJ AI',
       anyMood: 'Any Mood',
+      songMoves: 'Song Moves',
+      songMovesHint: 'Real DJ listens to each song beforehand and prepares a few moments in it: half-time drums, a breath before the chorus, another singer for a verse. Needs stems.',
+      songMovesNone: 'none fit',
       crateTitle: 'Up Next Crate',
       addFiles: 'Add Audio Files',
       smartOrder: 'Harmonic Order',
@@ -102,6 +108,9 @@ export const UI_COPY: Record<
       autoDj: 'Oto DJ',
       realDj: 'Real DJ AI',
       anyMood: 'Her Mod',
+      songMoves: 'Şarkı İçi Dokunuşlar',
+      songMovesHint: 'Real DJ her şarkıyı önceden dinler ve içine birkaç an hazırlar: yarım hıza inen davul, nakarattan önce kısa bir nefes, bir kıtayı söyleyen başka bir ses. Şarkının parçalara ayrılmış olması gerekir.',
+      songMovesNone: 'uygun yer yok',
       crateTitle: 'Sıradaki Kasa',
       addFiles: 'Ses Dosyası Ekle',
       smartOrder: 'Harmonik Sırala',
