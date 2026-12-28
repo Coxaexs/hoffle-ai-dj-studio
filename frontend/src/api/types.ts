@@ -143,6 +143,7 @@ export interface BoothState {
     ai: boolean;
     top: boolean;
     lyrics: boolean;
+    moves?: boolean;
     spin: boolean;
     autoplay: boolean;
     station: string | null;
@@ -154,6 +155,7 @@ export interface BoothState {
       next_title?: string | null;
       status?: string | null;
       plan?: string | null;
+      moves?: Record<string, Array<{ name: string; at: number }>>;
       [k: string]: unknown;
     } | null;
   };

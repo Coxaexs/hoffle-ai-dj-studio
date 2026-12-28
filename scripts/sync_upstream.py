@@ -3,7 +3,7 @@
 
 How it works:
   1. Reads `.upstream-sync.json` to find the upstream repo, branch, tracked
-     engine modules (18 files), and `last_synced_sha`.
+     engine modules, and `last_synced_sha`.
   2. Fetches upstream (via `--upstream-dir`, `UPSTREAM_TOKEN`, or local git/SSH).
   3. For each tracked module that changed between `last_synced_sha` and `HEAD`:
        - Rewrites top-level engine imports to package-relative imports
@@ -115,8 +115,8 @@ def _git_show(repo: Path, rev: str, path: str) -> str | None:
 
 
 def _find_upstream_path(repo: Path, rev: str, filename: str) -> str | None:
-    """Locate filename at repo root or under a subdirectory like `bot/` or `engine/`."""
-    for candidate in (filename, f"bot/{filename}", f"engine/{filename}"):
+    """Locate filename at repo root or under a subdirectory like `booth/`, `bot/` or `engine/`."""
+    for candidate in (f"booth/{filename}", filename, f"bot/{filename}", f"engine/{filename}"):
         if _git_show(repo, rev, candidate) is not None:
             return candidate
     return None
@@ -156,7 +156,8 @@ def main() -> int:
     branch = state.get("upstream_branch", "main")
     base_sha = state["last_synced_sha"]
     tracked = list(state["tracked_files"])
-    module_names = {Path(f).stem for f in tracked}
+    # Scripts in a subdirectory (dj_moves/) run as a process of their own and import each other flat: kept as they are.
+    module_names = {Path(f).stem for f in tracked if "/" not in f}
 
     tmp_root: Path | None = None
     try:
@@ -193,11 +194,13 @@ def main() -> int:
                 if theirs_raw is None:
                     skipped_files.append(fname)
                     continue
-                if base_raw == theirs_raw:
+                local_file = ENGINE_DIR / fname
+                if base_raw == theirs_raw and local_file.exists():
                     continue  # Unchanged upstream
 
-                theirs_tx = rewrite_imports(theirs_raw, module_names)
-                base_tx = rewrite_imports(base_raw, module_names) if base_raw is not None else theirs_tx
+                flat = "/" in fname
+                theirs_tx = theirs_raw if flat else rewrite_imports(theirs_raw, module_names)
+                base_tx = theirs_tx if base_raw is None else base_raw if flat else rewrite_imports(base_raw, module_names)
 
                 # Privacy / secret check before touching working tree
                 leak = SECRET_RE.search(theirs_tx.encode("utf-8"))
@@ -207,19 +210,20 @@ def main() -> int:
                         f"({leak.group(0)[:16].decode(errors='replace')}...)"
                     )
 
-                local_file = ENGINE_DIR / fname
                 if args.check:
                     merged_files.append(fname)
                     continue
 
                 if not local_file.exists():
+                    local_file.parent.mkdir(parents=True, exist_ok=True)
                     local_file.write_text(theirs_tx, encoding="utf-8")
                     merged_files.append(fname)
                     continue
 
-                ours_tmp = work_dir / f"{fname}.ours"
-                base_tmp = work_dir / f"{fname}.base"
-                theirs_tmp = work_dir / f"{fname}.theirs"
+                tmp_name = fname.replace("/", "_")
+                ours_tmp = work_dir / f"{tmp_name}.ours"
+                base_tmp = work_dir / f"{tmp_name}.base"
+                theirs_tmp = work_dir / f"{tmp_name}.theirs"
                 ours_tmp.write_text(local_file.read_text(encoding="utf-8"), encoding="utf-8")
                 base_tmp.write_text(base_tx, encoding="utf-8")
                 theirs_tmp.write_text(theirs_tx, encoding="utf-8")

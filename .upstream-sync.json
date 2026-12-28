@@ -1,8 +1,8 @@
 {
   "upstream_repo": "Coxaexs/hoffle-ai-dj",
   "upstream_branch": "main",
-  "last_synced_sha": "3533cdad89a1a8161b2b38cbd366daa6337492b8",
-  "last_synced_at": "2026-12-27T13:22:50Z",
+  "last_synced_sha": "a284f267cfd213225c4dbcc2d8d3ae7ad792cd2f",
+  "last_synced_at": "2026-12-28T20:18:04Z",
   "tracked_files": [
     "beatgrid.py",
     "club.py",
@@ -21,6 +21,20 @@
     "stem_mixes.py",
     "stems.py",
     "stems_worker.py",
-    "words.py"
+    "words.py",
+    "djmoves.py",
+    "dj_moves/ahead.py",
+    "dj_moves/alike.py",
+    "dj_moves/bed.py",
+    "dj_moves/change.py",
+    "dj_moves/cross.py",
+    "dj_moves/guest.py",
+    "dj_moves/heard.py",
+    "dj_moves/live.py",
+    "dj_moves/moments.py",
+    "dj_moves/own.py",
+    "dj_moves/say.py",
+    "dj_moves/soon.py",
+    "dj_moves/twist.py"
   ]
 }
