@@ -46,28 +46,28 @@ HERE = str(_cfg.DATA_DIR)
 INDEX_FILE = os.getenv("DJ_LOOPS_INDEX") or str(_cfg.LOOPS_DIR / "index.json")
 SR = 48_000
 
-PARTS = ("guitar", "piano", "bass", "drums")
-TONAL = ("guitar", "piano", "bass")
+PARTS = ("guitar", "piano", "bass", "drums", "vocals")      # vocals: only for a hand at the booth (hands.py), the DJ asks for the others
+TONAL = ("guitar", "piano", "bass", "vocals")
 #: Each loop is four bars, two two-bar halves that repeat.
 LOOP_BEATS = 16
 #: How far a loop may be stretched (either way) and shifted (semitones).
 MAX_STRETCH = 0.12
 MAX_SHIFT = 2
 #: A loop played at this level (dBFS RMS) before the routine's own gains.
-TARGET_DB = {"guitar": -19.0, "piano": -20.0, "bass": -19.0, "drums": -17.0}
+TARGET_DB = {"guitar": -19.0, "piano": -20.0, "bass": -19.0, "drums": -17.0, "vocals": -17.5}
 
 _RATE = 12_000                     # analysis: plenty for loudness every sixteenth
 _STEP = 4                          # analysis frames per beat
 # What each part has to be, at least, to count as a riff on its own.
-_MIN_SHARE = {"guitar": 0.28, "piano": 0.28, "bass": 0.24, "drums": 0.42}
+_MIN_SHARE = {"guitar": 0.28, "piano": 0.28, "bass": 0.24, "drums": 0.42, "vocals": 0.3}
 # A riff the singer sings over a little is still a riff (its stem carries next to none of the voice).
-_MAX_VOCAL = {"guitar": 0.22, "piano": 0.22, "bass": 0.22, "drums": 0.15}
+_MAX_VOCAL = {"guitar": 0.22, "piano": 0.22, "bass": 0.22, "drums": 0.15, "vocals": 1.0}
 #: Loops of each part kept from one song, at most (the best, in different places).
-_PER_SONG = {"guitar": 2, "piano": 2, "bass": 2, "drums": 1}
-_MIN_REPEAT = {"guitar": 0.55, "piano": 0.55, "bass": 0.6, "drums": 0.7}
+_PER_SONG = {"guitar": 2, "piano": 2, "bass": 2, "drums": 1, "vocals": 2}
+_MIN_REPEAT = {"guitar": 0.55, "piano": 0.55, "bass": 0.6, "drums": 0.7, "vocals": 0.35}
 _MIN_SCORE = 1.6
 #: Bumped when finding changes, so build() looks at every song again.
-FIND_VERSION = 4
+FIND_VERSION = 5
 
 #: Played lately (ids): picked against, so the same riff doesn't come round every mix.
 recent = deque(maxlen=24)
@@ -258,6 +258,12 @@ def find(parts, bpm, first_beat, camelot):
                 continue
             # Something has to happen in it: hits, not one held chord.
             punch = float(np.maximum(0.0, np.diff(e[window])).mean() / (e[window].mean() + 1e-9))
+            if part == "vocals":
+                # A line that is whole: nobody is singing over its edges, and there is a breath in it.
+                level = float(np.percentile(e[window], 80)) + 1e-9
+                if max(float(e[max(0, a - 1):a + 1].min()), float(e[a + frames - 2:a + frames].min())) > 0.35 * level:
+                    continue
+                vocal = 0.0
             if punch < (0.12 if part == "drums" else 0.06):
                 continue
             score = 1.4 * share + 1.2 * repeat + 0.5 * steady + 0.5 * loud + min(0.4, punch) - 3 * vocal
@@ -527,7 +533,9 @@ def best_shift(loop_chroma, musics):
 
 
 def _source(loop):
-    """(path, first channel) holding the loop's part."""
+    """(path, first channel) holding the loop's part. A loop may bring its own file ("file", beside the index) instead of a song."""
+    if loop.get("file"):
+        return os.path.join(os.path.dirname(INDEX_FILE), os.path.basename(loop["file"])), 0
     digest = loop["digest"]
     if loop["part"] in stems.EXTRA_NAMES:
         paths, channel = (stems.extra_path(digest), stems.extra_flac_path(digest)), 2 * stems.EXTRA_NAMES.index(loop["part"])

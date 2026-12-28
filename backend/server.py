@@ -17,14 +17,14 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Optional
 
-from fastapi import FastAPI, File, HTTPException, Query, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import config
-from .engine import club, dj, djbrain, mixes, realdj, stations, stem_mixes, stems
+from .engine import ahead, club, dj, djbrain, hands, mixes, parts, realdj, stations, stem_mixes, stems
 from .services import audio_out, data_repo, library, lyrics_service, prep_pipeline, system_caps
 
 logging.basicConfig(
@@ -243,12 +243,15 @@ def _build_booth_payload(rt: AppRuntime, full: bool = False) -> dict:
             dstate = st["decks"][dname]
             if d.loaded:
                 keys = d.info.get("keys") or []
-                dstate["sections"] = djbrain.sections(keys)
+                dstate["parts"] = parts.of(d)
+                dstate["leap"] = parts.waiting(d)
                 dstate["mood"] = djbrain.mood(keys)
                 track = rt.library.get_by_keys(keys)
                 if track:
                     dstate["track_id"] = track["id"]
                     dstate["has_lyrics"] = track.get("has_lyrics", False)
+        st["ahead"] = ahead.of(rt.session)
+        st["hands"] = rt.session.hands.state()
     st["catalog"] = dj.catalog()
     st["lights"] = dict(rt.audio.latest_light)
     st["recording"] = rt.audio.recording_state()
@@ -300,6 +303,22 @@ async def api_booth_command(body: dict[str, Any]):
     try:
         await rt.session.handle(body)
     except (ValueError, RuntimeError) as exc:
+        raise HTTPException(400, str(exc))
+    return _build_booth_payload(rt, full=False)
+
+
+@app.post("/api/pads/sound")
+async def api_pad_sound(request: Request, name: str = Query("", max_length=80)):
+    """A sound of one's own for the pads (hands.py): the body is an audio file or a recording from the page."""
+    data = b""
+    async for piece in request.stream():
+        data += piece
+        if len(data) > 4 * 1024 * 1024:
+            raise HTTPException(413, "That sound is too long.")
+    rt = get_runtime()
+    try:
+        await asyncio.to_thread(hands.keep_sound, rt.session, data, name)
+    except ValueError as exc:
         raise HTTPException(400, str(exc))
     return _build_booth_payload(rt, full=False)
 

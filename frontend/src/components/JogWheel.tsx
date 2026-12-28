@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { Disc3 } from 'lucide-react';
 import type { DeckState } from '../api/types';
+import { at } from '../lib/where';
 
 interface JogWheelProps {
   deck: DeckState;
@@ -107,7 +108,7 @@ export const JogWheel: React.FC<JogWheelProps> = ({ deck, accent, onScratch, onB
           >
             {deck.thumbnail ? (
               <img
-                src={deck.thumbnail}
+                src={at(deck.thumbnail)}
                 alt={deck.title || ''}
                 className="w-full h-full object-cover"
                 style={{ transform: `rotate(${rotationDeg}deg)` }}

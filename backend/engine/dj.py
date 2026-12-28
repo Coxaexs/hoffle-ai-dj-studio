@@ -41,13 +41,16 @@ import time
 import numpy as np
 from scipy import signal
 
+from . import ahead
 from . import beatgrid
 from . import djbrain
 from . import club
+from . import hands
 from . import keylock
 from . import mixtape
 from . import mixer
 from . import mixes
+from . import parts
 from . import realdj
 from . import samples
 from . import stations
@@ -579,6 +582,9 @@ class Deck:
         self.moves_ok = (0.0, 0.0)  # (monotonic time, song seconds): until when Real DJ lets a touch begin and end
         self.phase_snap = False
         self.nudge = 0.0            # sync's phase-hold, a tiny rate offset
+        self.held = ()              # parts of the song that are silent while somebody's hands are on it (hands.py)
+        self.dry = 1.0              # 0 when all of them are
+        self.leap = None            # a jump to a part of the song that waits for its bar line (parts.go): {at, to (samples), part}
 
     # ---- analysis helpers (track time, seconds) ----
 
@@ -635,6 +641,7 @@ class Deck:
         seconds = _clamp(seconds, 0.0, max(0.0, self.duration - 0.05))
         self.pos = self.shadow = seconds * SR
         self.ended = False
+        self.leap = None
 
     def target_rate(self, now):
         if self.scratch is not None:
@@ -710,9 +717,13 @@ class Deck:
                 positions[wrap] = loop_in + (positions[wrap] - loop_in) % length
                 if new_pos >= loop_out:
                     new_pos = loop_in + (new_pos - loop_in) % length
+        # A jump to another part of the song, on its bar line: the deck goes on from there on the very sample.
+        if self.leap and (loop or end < 0 or self.scratch is not None or self.brake or self.pos > self.leap["at"]):
+            self.leap = None        # something else took hold of the song
+        leap = self.leap if self.leap and new_pos >= self.leap["at"] - LEAP_FADE else None
         # A prepared touch that says a word again: at its landing the deck goes back so many whole bars, once, and the
         # touch lies over them. The beat count never stands still, and the song goes on from the landing.
-        said = self._word_again(self.pos, end > 0 and start > 0 and max(start, end) <= FAST_RATE and not self.scratch and not self.brake)
+        said = self._word_again(self.pos, end > 0 and start > 0 and max(start, end) <= FAST_RATE and not self.scratch and not self.brake and not self.leap)
         ahead = positions if said else None
         if said and said["on"] == "armed":
             land, back = said["lands"], said["back"]
@@ -744,6 +755,12 @@ class Deck:
             a = self.audio[index].astype(np.float32)
             b = self.audio[index + 1].astype(np.float32)
             out = self._apply_stems(a + (b - a) * frac, index, frac, n, said=said, ahead=ahead)
+            if leap:
+                out, valid = self._leapt(out, positions, n, valid, leap)
+        if leap and new_pos >= leap["at"]:
+            new_pos += leap["to"] - leap["at"]
+            self.shift += leap["at"] - leap["to"]
+            self.leap = None
         if said and said["on"] == "armed" and new_pos >= said["lands"]:
             new_pos -= said["back"]
             self.shift += said["back"]
@@ -778,11 +795,32 @@ class Deck:
                 self.playing = False
                 self.rate_now = 0.0
         self.pos = new_pos
+        dry = 0.0 if len(self.held) == len(stems.ALL_CONTROLS) else 1.0
+        if dry != 1.0 or self.dry != 1.0:
+            out = out * (self.dry + (dry - self.dry) * fade)
+            self.dry = dry
         if self.gate:
             out = out.copy()
             out[: self.gate] = 0
             self.gate = 0
         return out.astype(np.float32)
+
+    def _leapt(self, x, positions, n, valid, leap):
+        """The block in which the deck jumps: `x` (the song as it goes on) until the bar line, the other part after it. The new
+        one fades in over the last few milliseconds before the line, so its first drum is whole."""
+        there = positions + (leap["to"] - leap["at"])
+        weight = np.clip((positions - (leap["at"] - LEAP_FADE)) / LEAP_FADE, 0.0, 1.0).astype(np.float32)[:, None]
+        total = len(self.audio)
+        good = (there >= 0) & (there < total - 1)
+        index = np.clip(there.astype(np.int64), 0, total - 2)
+        frac = (there - index)[:, None].astype(np.float32)
+
+        def lerp(source):
+            a = source[index].astype(np.float32)
+            return a + (source[index + 1].astype(np.float32) - a) * frac
+        new = self._apply_stems(lerp(self.audio), index, frac, n, fetch=lambda source, row: lerp(source[row]))
+        out = x * valid[:, None] * (1 - weight) + new * good[:, None] * weight
+        return out.astype(np.float32), np.ones(n, bool)
 
     def _locked_source(self, start, count):
         """(count, 2) float32 of the song from sample `start`, stems mixed, for the key lock's stretcher."""
@@ -792,6 +830,8 @@ class Deck:
         ahead = index if said else None
         if said and said["on"] == "armed":
             index = np.where(index >= said["lands"], index - said["back"], index)
+        if self.leap:
+            index = np.where(index >= self.leap["at"], index - self.leap["at"] + self.leap["to"], index)
         if self.loop_on and self.loop_out is not None and self.loop_in is not None:
             loop_in, loop_out = int(self.loop_in * SR), int(self.loop_out * SR)
             if loop_out - loop_in > 64:
@@ -864,6 +904,8 @@ class Deck:
         end = {k: self.stem_gain.get(k, self.stem_gain.get("other", 1.0)) for k in stems.ALL_CONTROLS}
         if self.karaoke and end["vocals"] > stems.KARAOKE_GUIDE:
             end = dict(end, vocals=stems.KARAOKE_GUIDE)
+        if self.held and len(self.held) < len(stems.ALL_CONTROLS):
+            end.update(dict.fromkeys(self.held, 0.0))
         self.stem_now = dict(end)
         whole = all(start[k] == 1.0 and end[k] == 1.0 for k in stems.ALL_CONTROLS)
         if self.moves and fetch is None:
@@ -1322,6 +1364,8 @@ def choose_style(out_deck, in_deck):
 
 # Faster than this (scratches, spinbacks) the deck reads the record anti-aliased (_box_read).
 FAST_RATE = 1.15
+#: A jump to another part of the song fades over in the last 4 ms before its bar line (Deck._leapt).
+LEAP_FADE = 192
 
 
 def _box_read(audio, edges):
@@ -1415,6 +1459,8 @@ class DJEngine:
         self.fx = BeatFX()
         self.sampler_volume = 0.7
         self.voices = []             # [sample array, offset]
+        self.hands = []              # hands.Voice: what somebody laid over the song by hand
+        self.hand_volume = 1.0
         self.loops = []              # LoopVoice: borrowed parts over a mix (loops.py)
         self.transition = None
         self.tempo_release = None    # (deck, pitch at start, beats, elapsed)
@@ -2067,6 +2113,8 @@ class DJEngine:
             mix = np.zeros((BLOCK, 2), np.float32)
             fx_target = self.fx.target
             heard = {} if self.recorder is not None else None
+            if self.hands:
+                hands.before(self, BLOCK)
             for deck in self.decks.values():
                 was_ended = deck.ended
                 raw = deck.read(BLOCK, now)
@@ -2090,6 +2138,10 @@ class DJEngine:
                 if heard is not None:
                     heard[deck.name] = channel
             self._render_loops(mix)
+            if self.hands:
+                hands.render(self, mix)
+                if not self.hands:
+                    hands.before(self, BLOCK)      # the last one is over: every part is heard again
             if fx_target == "master":
                 mix = self.fx.process(mix, beat_seconds, beat_pos, 1 / (beat_seconds * SR))
             mix *= self.master_volume
@@ -2296,6 +2348,8 @@ class DJSession:
         self.auto = auto
         self.mode = "auto"               # auto (smooth queue) | real (Real DJ set)
         self.real = None                 # realdj.RealDJ while mode == "real"
+        self.hands = hands.Hands(self)   # what people do with the playing song by hand
+        self.wish = None                 # somebody's word in the next change (ahead.py)
         self.vibe = "club"               # Real DJ: chill | club | hype (the crowd moves it a step: club.Crowd)
         room = getattr(crate, "channel_id", None) if kind == "huddle" else None
         self.crowd = club.crowd(room) if room else None   # the club's say, for Real DJ
@@ -2840,6 +2894,7 @@ class DJSession:
             events, engine.events = engine.events, []
         if self.paused:
             return
+        self.hands.tick()
         if not self.auto or not self.live:
             return
         if self.station_fresh:
@@ -2849,7 +2904,10 @@ class DJSession:
         if self.mode == "real":
             if self.real is None:
                 self.real = realdj.RealDJ(self, vibe=self.vibe)
+            ahead.follow(self)               # somebody's wish for the change to the next song
             await self.real.tick()
+            ahead.follow(self)
+            self.hands.after()
             return
         with engine.lock:
             decks = engine.decks
@@ -2954,6 +3012,12 @@ class DJSession:
         if op == "skip":
             await self.skip(body.get("style"))
             return
+        if op == "ahead":
+            await ahead.ask(self, str(body.get("what") or ""))
+            return
+        if op == "hands":
+            await hands.do(self, body)
+            return
         if op == "club_move":
             self.notice = club.perform(self, str(body.get("move") or ""))
             return
@@ -2969,7 +3033,7 @@ class DJSession:
                 raise ValueError("That loop isn't in the crate any more.")
             self.notice = "That loop won't be played again." if body.get("vote") == "down" else "Thanks!"
             return
-        if self.paused and op in ("play", "cue", "mix", "scratch", "brake"):
+        if self.paused and op in ("play", "cue", "part", "mix", "scratch", "brake"):
             self.resume()                  # a hand on the decks picks the set back up
         if op in ("load", "load_next"):
             if not deck:
@@ -3107,6 +3171,10 @@ class DJSession:
                     deck.playing = True
                 if deck.sync:
                     deck.phase_snap = True
+        elif op == "part":
+            # One of the song's own parts, from its first beat (parts.py). "when": the next "bar", or the "end" of this part.
+            parts.go(deck, int(body.get("index") or 0), "end" if body.get("when") == "end" else "bar")
+            ahead.follow(self)
         elif op == "seek":
             deck.seek(float(value or 0))
             if deck.sync:

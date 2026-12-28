@@ -43,6 +43,7 @@ export const AiControlBar: React.FC<AiControlBarProps> = ({ state, proMode, lang
   const { auto, paused } = state;
   const anyPlaying = state.decks.A.playing || state.decks.B.playing;
   const t = UI_COPY[lang].booth;
+  const planShown = !!state.ahead && auto.on && auto.mode === 'real'; // AheadView has the same button
 
   // What Real DJ has prepared inside the songs on the decks, e.g. "Deck A: a breath 1:04".
   const prepared = Object.entries(auto.real?.moves ?? {})
@@ -84,6 +85,7 @@ export const AiControlBar: React.FC<AiControlBarProps> = ({ state, proMode, lang
           </button>
         )}
 
+        {!planShown && (
         <button
           onClick={() => trigger({ op: 'skip' })}
           disabled={!anyPlaying}
@@ -93,6 +95,7 @@ export const AiControlBar: React.FC<AiControlBarProps> = ({ state, proMode, lang
           <FastForward className="w-3.5 h-3.5" />
           {t.mixNow}
         </button>
+        )}
 
         {/* Mode Switch */}
         <div className="flex items-center bg-[var(--rail-bg)]/80 border border-[var(--line)] rounded-xl p-0.5">

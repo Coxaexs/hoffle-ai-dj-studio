@@ -1,21 +1,25 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { ArrowUpDown, Database, FolderOpen, ListMusic, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { api, formatClock } from '../api/client';
 import type { BoothState, WaveData } from '../api/types';
+import { AheadView } from '../components/AheadView';
 import { AiControlBar } from '../components/AiControlBar';
 import { ClubVisualizer } from '../components/ClubVisualizer';
 import { DeckPanel } from '../components/DeckPanel';
+import { HandsPanel } from '../components/HandsPanel';
 import { LyricsTicker } from '../components/LyricsTicker';
 import { MixerPanel } from '../components/MixerPanel';
+import { PartStrip } from '../components/PartStrip';
 import { WaveformCanvas } from '../components/WaveformCanvas';
 import { UI_COPY, type UiLang } from '../i18n';
+import { SHARED } from '../lib/where';
 
 interface BoothViewProps {
   state: BoothState;
   waves: { A: WaveData | null; B: WaveData | null };
   proMode: boolean;
   lang: UiLang;
-  onCmd: (body: Record<string, unknown>) => void;
+  onCmd: (body: Record<string, unknown>) => Promise<void> | void;
   onUnlockAudio: () => void;
   onOpenLibraryForDeck: (deck: 'A' | 'B') => void;
   onOpenRepos: () => void;
@@ -41,6 +45,20 @@ export const BoothView: React.FC<BoothViewProps> = ({
   const anyPlaying = decks.A.playing || decks.B.playing;
   const nothingLoaded = !decks.A.loaded && !decks.B.loaded && crate.length === 0;
   const t = UI_COPY[lang].booth;
+  const showAhead = !!state.ahead && auto.on && auto.mode === 'real' && decks[state.ahead.out].loaded;
+
+  const playPart = (deck: 'A' | 'B', index: number, atEnd: boolean) => {
+    onUnlockAudio();
+    onCmd({ op: 'part', deck, index, when: atEnd ? 'end' : 'bar' });
+  };
+
+  const doByHand = useCallback(
+    (body: Record<string, unknown>) => {
+      onUnlockAudio();
+      return onCmd({ op: 'hands', ...body });
+    },
+    [onCmd, onUnlockAudio],
+  );
 
   const smartOrder = async () => {
     try {
@@ -54,7 +72,7 @@ export const BoothView: React.FC<BoothViewProps> = ({
   return (
     <div className="flex flex-col gap-3.5 max-w-[1620px] mx-auto w-full">
       {/* Welcoming First-Run Onboarding Card when empty */}
-      {nothingLoaded && (
+      {nothingLoaded && !SHARED && (
         <div className="studio-panel rounded-2xl p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-[var(--violet)]/30">
           <div className="space-y-1 max-w-2xl">
             <h1 className="font-display text-xl font-semibold text-[var(--ink)]">{t.emptyTitle}</h1>
@@ -84,6 +102,25 @@ export const BoothView: React.FC<BoothViewProps> = ({
       )}
 
       {/* Master Studio Screen: Club Visualizer + Dual RGB Waveforms + Transition Ribbon + Synced Lyrics */}
+      {showAhead && (
+        <div className="hoffle-screen rounded-2xl p-2.5 text-[#e8e3f5]">
+          <AheadView
+            state={state}
+            waves={waves}
+            lang={lang}
+            onAsk={(what) => {
+              onUnlockAudio();
+              onCmd({ op: 'ahead', what });
+            }}
+            onNext={(id) => doByHand({ do: 'next', id })}
+          />
+        </div>
+      )}
+
+      {(activeDeck.loaded || (state.hands?.pads.length ?? 0) > 0) && (
+        <HandsPanel state={state} lang={lang} onDo={doByHand} onNotice={onNotice} />
+      )}
+
       <div className="hoffle-screen rounded-2xl p-2.5 flex flex-col gap-2 text-[#e8e3f5]">
         <ClubVisualizer lights={state.lights} active={anyPlaying && !state.paused} />
 
@@ -109,11 +146,19 @@ export const BoothView: React.FC<BoothViewProps> = ({
           <WaveformCanvas
             deck={decks.A}
             wave={waves.A}
+            lang={lang}
             accent="#f59e6e"
             onSeek={(sec) => onCmd({ op: 'seek', deck: 'A', value: sec })}
           />
+          <PartStrip
+            deck={decks.A}
+            lang={lang}
+            hint={UI_COPY[lang].parts.stripHint}
+            onPart={(index, atEnd) => playPart('A', index, atEnd)}
+          />
 
           {/* AI Transition Status Ribbon */}
+          {(!showAhead || transition || state.loops.length > 0) && (
           <div className="flex items-center gap-3 px-3 py-1.5 bg-[#110d1b] border-y border-white/10 text-[11px]">
             <Sparkles className="w-3.5 h-3.5 text-[#a78bfa] shrink-0" />
             {transition ? (
@@ -159,13 +204,21 @@ export const BoothView: React.FC<BoothViewProps> = ({
               </div>
             )}
           </div>
+          )}
 
           {/* Deck B Strip (Hoffle Lavender accent) */}
           <WaveformCanvas
             deck={decks.B}
             wave={waves.B}
+            lang={lang}
             accent="#a78bfa"
             onSeek={(sec) => onCmd({ op: 'seek', deck: 'B', value: sec })}
+          />
+          <PartStrip
+            deck={decks.B}
+            lang={lang}
+            hint={UI_COPY[lang].parts.stripHint}
+            onPart={(index, atEnd) => playPart('B', index, atEnd)}
           />
           <div className="flex items-center justify-between px-3 py-1.5 bg-gradient-to-r from-[#a78bfa]/15 to-transparent border-t border-white/5 text-xs">
             <div className="flex items-center gap-2 min-w-0">
@@ -197,6 +250,7 @@ export const BoothView: React.FC<BoothViewProps> = ({
         <DeckPanel
           deck={decks.A}
           isMaster={masterName === 'A'}
+          lang={lang}
           stemsEnabled={state.stems.available && state.stems.on}
           proMode={proMode}
           onCmd={(b) => {
@@ -218,6 +272,7 @@ export const BoothView: React.FC<BoothViewProps> = ({
         <DeckPanel
           deck={decks.B}
           isMaster={masterName === 'B'}
+          lang={lang}
           stemsEnabled={state.stems.available && state.stems.on}
           proMode={proMode}
           onCmd={(b) => {
@@ -238,12 +293,14 @@ export const BoothView: React.FC<BoothViewProps> = ({
             </span>
           </div>
           <div className="flex items-center gap-2">
+            {!SHARED && (
             <button
               onClick={onAddFilesClick}
               className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--coral-soft)] hover:brightness-110 border border-[var(--coral)]/30 text-[var(--coral)] text-xs font-bold"
             >
               <Plus className="w-3.5 h-3.5" /> {t.addFiles}
             </button>
+            )}
             <button
               onClick={smartOrder}
               disabled={crate.length < 3}
@@ -252,7 +309,7 @@ export const BoothView: React.FC<BoothViewProps> = ({
             >
               <ArrowUpDown className="w-3.5 h-3.5" /> {t.smartOrder}
             </button>
-            {crate.length > 0 && (
+            {crate.length > 0 && !SHARED && (
               <button
                 onClick={() => api.clearQueue()}
                 className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--panel)] hover:bg-rose-500/15 text-[var(--muted)] hover:text-[var(--rose)] text-xs font-semibold"

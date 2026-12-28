@@ -5,10 +5,37 @@ export interface WaveData {
   rate: number;
 }
 
-export interface SectionMarker {
+/** One part of a song (verse, chorus, ...), times in seconds. "guess": worked out by ear, the song was never analysed. */
+export interface SongPart {
   label: string;
+  nth: number;
+  of: number;
   at: number;
-  energy?: number | null;
+  end: number;
+  bars: number;
+  guess: boolean;
+}
+
+export type AheadWish = 'now' | 'end' | 'stay' | 'again' | 'other';
+
+/** What the DJ is about to do (backend/engine/ahead.py). Times are seconds of the song that is playing. */
+export interface Ahead {
+  out: 'A' | 'B';
+  into: 'A' | 'B' | null;
+  at: number;
+  started: boolean;
+  asked: boolean;
+  fixed: boolean;
+  can: AheadWish[];
+  again: number | null;
+  start?: number;
+  leaves?: number;
+  end?: number;
+  in_start?: number;
+  in_at?: number;
+  rate?: number;
+  bars?: number;
+  move?: string;
 }
 
 export interface DeckState {
@@ -57,7 +84,9 @@ export interface DeckState {
     gain: Record<string, number>;
   };
   words: boolean | null;
-  sections?: SectionMarker[];
+  parts?: SongPart[];
+  /** A jump to one of the parts that waits for its bar line (seconds). */
+  leap?: { part: number; at: number } | null;
   mood?: { words: string[]; name: string | null } | null;
   track_id?: string;
   has_lyrics?: boolean;
@@ -109,7 +138,50 @@ export interface CrateItem {
   next?: boolean;
 }
 
+export type HandSound = 'vocals' | 'drums' | 'music' | 'all';
+export type AddPart = 'drums' | 'bass' | 'guitar' | 'piano' | 'vocals';
+export type GridDrum = 'kick' | 'clap' | 'hat' | 'tom';
+
+/** What people are doing with the playing song by hand (backend/engine/hands.py). */
+export interface HandsState {
+  ok: boolean;
+  why: string | null;
+  split: boolean;
+  parts: boolean;
+  loop: { beats: number | 'part'; part: number | null; on: boolean; in: number; out: number } | null;
+  laid: Array<{ what: 'roll' | 'echo' | 'add' | 'pad' | 'grid' | 'note' | 'line'; part: string; title: string | null; on: boolean; leaving: boolean }>;
+  /** null: still being made ready. A part that is not here has nothing that fits this song. */
+  add: Partial<Record<AddPart, { title: string | null } | null>>;
+  route: number[];
+  grid: { steps: Record<GridDrum, boolean[]>; preset: string | null; alone: boolean };
+  pads: Array<{ id: string; kind: 'loop' | 'sound'; part: HandSound | null; name: string; beats: number | null; seconds: number | null }>;
+  volume: number;
+  /** A word of the singer on eight notes (MIDI) of the song's scale; notes: null until they are made for this song. */
+  tune: {
+    caught: boolean;
+    word: string | null;
+    song: string | null;
+    notes: number[] | null;
+    /** [quarter of a beat in two bars, pad] */
+    line: Array<[number, number]>;
+    alone: boolean;
+  };
+  ideas: SongIdea[];
+}
+
+/** A song that would go well next, and what speaks for it (backend/engine/ideas.py). */
+export interface SongIdea {
+  id: string;
+  title: string;
+  artist: string | null;
+  bpm: number | null;
+  camelot: string | null;
+  why: string[];
+}
+
 export interface BoothState {
+  ahead?: Ahead | null;
+  hands?: HandsState;
   active: boolean;
   kind: string;
   live: boolean;

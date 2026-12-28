@@ -26,6 +26,14 @@
   --deck-b-soft: rgba(167, 139, 250, 0.16);
   --mint: #4ade80;
   --rose: #fb7185;
+  --part-intro: #97a2cc;
+  --part-verse: #a78bfa;
+  --part-chorus: #ff8a5c;
+  --part-bridge: #34d399;
+  --part-solo: #fbcf4a;
+  --part-instrumental: #38bdf8;
+  --part-break: #a19bad;
+  --part-drop: #f9567f;
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.25);
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.42), 0 2px 6px rgba(0, 0, 0, 0.3);
   --shadow-lg: 0 22px 54px rgba(0, 0, 0, 0.58), 0 4px 16px rgba(0, 0, 0, 0.4);
@@ -60,6 +68,14 @@
   --deck-b-soft: rgba(106, 77, 219, 0.12);
   --mint: #248f50;
   --rose: #dc3c59;
+  --part-intro: #56638f;
+  --part-verse: #6a4ddb;
+  --part-chorus: #bf4514;
+  --part-bridge: #0f7a53;
+  --part-solo: #8f6500;
+  --part-instrumental: #0b72a8;
+  --part-break: #6e685f;
+  --part-drop: #cc2a5a;
   --shadow-sm: 0 1px 2px rgba(45, 35, 25, 0.06), 0 1px 3px rgba(45, 35, 25, 0.08);
   --shadow-md: 0 8px 22px rgba(45, 35, 25, 0.09), 0 2px 6px rgba(45, 35, 25, 0.05);
   --shadow-lg: 0 20px 44px rgba(45, 35, 25, 0.13), 0 4px 12px rgba(45, 35, 25, 0.06);
@@ -138,6 +154,70 @@
   box-shadow: var(--shadow-lg);
 }
 
+/* A song's parts (PartPads, PartStrip); --part is the colour of the kind */
+.part-pad {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding: 7px 9px 12px;
+  border-radius: 11px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  color: var(--ink);
+  text-align: left;
+}
+.part-pad:hover {
+  border-color: var(--part);
+}
+.part-pad:active {
+  transform: scale(0.97);
+}
+.part-pad.is-playing {
+  border-color: var(--part);
+  background: color-mix(in srgb, var(--part) 22%, var(--panel));
+  box-shadow: 0 0 0 1px var(--part);
+}
+.part-pad-track {
+  position: absolute;
+  inset: auto 9px 6px;
+  height: 3px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--part) 30%, transparent);
+}
+.part-pad-track > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--part);
+}
+/* A name that does not fit its part drops to a second line, which is out of sight: no letters cut in half */
+.part-chip::before {
+  content: '';
+  display: inline-block;
+}
+.part-chip > span {
+  display: inline-block;
+  white-space: nowrap;
+}
+.part-waiting {
+  outline: 2px dashed var(--part);
+  outline-offset: 1px;
+  animation: part-waiting 0.5s ease-in-out infinite alternate;
+}
+@keyframes part-waiting {
+  to {
+    outline-color: transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .part-waiting {
+    animation: none;
+  }
+}
+
 /* Studio scrollbars */
 ::-webkit-scrollbar {
   width: 7px;
@@ -204,4 +284,234 @@ input[type='range'].dj-hfader::-webkit-slider-thumb {
   background: linear-gradient(180deg, #f3f0fc, #b6aed2 50%, #645c82);
   border: 1px solid rgba(10, 8, 18, 0.85);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+}
+
+/* Hands-on tools (HandsPanel); --tone is the colour of the tool */
+.hand-block {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+.hand-block h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  min-height: 26px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.hand-block h3 > span {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.hand-pad {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+  width: 100%;
+  min-width: 0;
+  min-height: 60px;
+  padding: 8px 11px;
+  border-radius: 13px;
+  border: 1px solid color-mix(in srgb, var(--tone) 38%, var(--line));
+  background: color-mix(in srgb, var(--tone) 9%, var(--panel));
+  color: var(--ink);
+  text-align: left;
+}
+.hand-pad:hover:not(:disabled) {
+  border-color: var(--tone);
+}
+.hand-pad:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.hand-pad:disabled {
+  opacity: 0.42;
+}
+.hand-pad.is-on {
+  border-color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 34%, var(--panel));
+  box-shadow: 0 0 0 1px var(--tone);
+}
+.hand-pad.is-waiting {
+  outline: 2px dashed var(--tone);
+  outline-offset: 1px;
+  animation: part-waiting 0.5s ease-in-out infinite alternate;
+}
+.hand-pad-label,
+.hand-pad-sub {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hand-pad-label {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.hand-pad-sub {
+  font-size: 11px;
+  color: var(--ink-2);
+}
+.hand-corner {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  color: var(--muted);
+}
+.hand-corner:hover {
+  color: var(--ink);
+  background: var(--surface-2);
+}
+.hand-small {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: 11px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.hand-small:hover:not(:disabled) {
+  border-color: var(--violet);
+}
+.hand-small:disabled {
+  opacity: 0.42;
+}
+.hand-small.is-open {
+  border-color: var(--violet);
+  background: var(--violet-soft);
+}
+.hand-small.is-strong {
+  border-color: transparent;
+  background: var(--violet-fill);
+  color: #fff;
+}
+.hand-size {
+  padding: 3px 9px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.hand-size[aria-pressed='true'] {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.grid-step {
+  height: 34px;
+  border-radius: 7px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+}
+.grid-step.is-even {
+  background: var(--surface-2);
+}
+.grid-step.is-on {
+  border-color: transparent;
+  background: var(--coral);
+}
+.route-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 11px;
+  border: 1px solid var(--tone);
+  background: color-mix(in srgb, var(--tone) 16%, var(--panel));
+  font-size: 13px;
+  color: var(--ink);
+}
+.route-chip button {
+  padding: 4px 2px;
+  color: var(--ink-2);
+}
+.hand-pad:focus-visible,
+.hand-small:focus-visible,
+.hand-corner:focus-visible,
+.hand-size:focus-visible,
+.grid-step:focus-visible {
+  outline: 2px solid var(--violet);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hand-pad.is-waiting {
+    animation: none;
+  }
+}
+
+/* The line of notes that goes round (HandsPanel): two bars, a mark on every beat */
+.tune-line {
+  position: relative;
+  height: 90px;
+  border-radius: 11px;
+  border: 1px solid var(--line-strong);
+  background:
+    repeating-linear-gradient(90deg, var(--line-strong) 0 1px, transparent 1px 12.5%),
+    var(--panel);
+}
+.tune-line button {
+  position: absolute;
+  width: 3.1%;
+  min-width: 10px;
+  height: 14px;
+  border-radius: 5px;
+  background: var(--part-chorus);
+}
+.tune-line button:hover {
+  filter: brightness(1.2);
+}
+
+/* Suggested next songs (AheadView, always on the dark screen) */
+.idea-row {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+.idea-row button {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 62px;
+  padding: 7px 10px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  text-align: left;
+}
+.idea-row button:hover:not(:disabled) {
+  border-color: #a78bfa;
+}
+.idea-row button:disabled {
+  opacity: 0.45;
+}
+.idea-row button:focus-visible,
+.tune-line button:focus-visible {
+  outline: 2px solid var(--violet);
+  outline-offset: 2px;
+}
+@media (max-width: 1100px) {
+  .idea-row {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: min(190px, 60vw);
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
 }
