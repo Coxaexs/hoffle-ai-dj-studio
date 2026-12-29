@@ -13,6 +13,7 @@ import {
   UploadCloud,
 } from 'lucide-react';
 import { api } from '../api/client';
+import { at } from '../lib/where';
 import type { DataRepoEntry, SystemCapabilities } from '../api/types';
 
 interface DataRepoViewProps {
@@ -486,7 +487,7 @@ export const DataRepoView: React.FC<DataRepoViewProps> = ({ onNotice }) => {
                     </div>
                   </div>
                   <a
-                    href={`/api/recordings/download/${encodeURIComponent(rec.filename)}`}
+                    href={at(`/api/recordings/download/${encodeURIComponent(rec.filename)}`)}
                     download={rec.filename}
                     className="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 font-bold text-[11px] shrink-0"
                   >

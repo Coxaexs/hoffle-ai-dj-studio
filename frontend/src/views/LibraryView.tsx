@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { api, formatClock } from '../api/client';
 import type { BoothState, LibraryTrack } from '../api/types';
+import { at } from '../lib/where';
 
 interface LibraryViewProps {
   booth: BoothState | null;
@@ -401,7 +402,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                       <div className="flex items-center gap-2.5 min-w-[200px]">
                         <div className="w-8 h-8 rounded-md bg-white/5 overflow-hidden shrink-0 flex items-center justify-center">
                           {t.thumbnail ? (
-                            <img src={t.thumbnail} alt="" className="w-full h-full object-cover" />
+                            <img src={at(t.thumbnail)} alt="" className="w-full h-full object-cover" />
                           ) : (
                             <Music className="w-3.5 h-3.5 text-slate-500" />
                           )}

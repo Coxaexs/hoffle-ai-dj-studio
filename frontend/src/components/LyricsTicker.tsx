@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Mic, RefreshCw, Sparkles } from 'lucide-react';
 import { api } from '../api/client';
 import type { DeckState, LyricsDoc } from '../api/types';
+import { SHARED } from '../lib/where';
 
 interface LyricsTickerProps {
   deck: DeckState | null;
@@ -119,12 +120,12 @@ export const LyricsTicker: React.FC<LyricsTickerProps> = ({ deck, onNotice }) =>
           </span>
         ) : (
           <span className="text-xs text-slate-500">
-            Fetch free synced lyrics via LRCLIB or run local Whisper word timing
+            {SHARED ? '♪' : 'Fetch free synced lyrics via LRCLIB or run local Whisper word timing'}
           </span>
         )}
       </div>
 
-      {trackId && (
+      {trackId && !SHARED && (
         <div className="flex items-center gap-1 shrink-0">
           {timedLines.length > 0 && (
             <>

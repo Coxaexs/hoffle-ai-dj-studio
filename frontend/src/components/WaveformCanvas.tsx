@@ -1,10 +1,13 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import type { DeckState, WaveData } from '../api/types';
+import type { UiLang } from '../i18n';
+import { partAt, partTitle, screenColor } from '../lib/parts';
 
 interface WaveformCanvasProps {
   deck: DeckState;
   wave: WaveData | null;
   accent: string;
+  lang: UiLang;
   onSeek: (seconds: number) => void;
 }
 
@@ -15,19 +18,16 @@ function decodeBand(b64: string): Uint8Array {
   return arr;
 }
 
-const SECTION_COLORS: Record<string, string> = {
-  intro: '#64748b',
-  verse: '#38bdf8',
-  chorus: '#ff8a1c',
-  drop: '#ff3d5a',
-  bridge: '#a855f7',
-  solo: '#facc15',
-  outro: '#475569',
-  break: '#2dd4bf',
-  instrumental: '#818cf8',
-};
+/** A part's colour as the waveform's three layers: deep for the bass, full for the middle, pale for the top. */
+function shades(hex: string) {
+  const n = parseInt(hex.slice(1), 16);
+  const rgb = [n >> 16, (n >> 8) & 255, n & 255];
+  const mix = (to: number, share: number) => `rgb(${rgb.map((c) => Math.round(c + (to - c) * share)).join(',')})`;
+  return { low: mix(8, 0.52), mid: hex, high: mix(255, 0.5) };
+}
+const BANDS = { low: 'rgba(37, 118, 255, 0.82)', mid: 'rgba(255, 152, 46, 0.78)', high: 'rgba(241, 246, 255, 0.88)' };
 
-export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({ deck, wave, accent, onSeek }) => {
+export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({ deck, wave, accent, lang, onSeek }) => {
   const mainRef = useRef<HTMLCanvasElement | null>(null);
   const ovRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -104,24 +104,6 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({ deck, wave, acce
       ctx.strokeRect(lx0, 0.5, Math.max(2, lx1 - lx0), h - 1);
     }
 
-    // Section markers from AI Brain / All-In-One
-    if (deck.sections && deck.sections.length > 0) {
-      for (const sec of deck.sections) {
-        if (sec.at < tStart - 2 || sec.at > tEnd + 2) continue;
-        const sx = centerX + (sec.at - pos) * pxPerSec;
-        const col = SECTION_COLORS[sec.label] || '#94a3b8';
-        ctx.strokeStyle = `${col}66`;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(sx, 0);
-        ctx.lineTo(sx, h);
-        ctx.stroke();
-        ctx.fillStyle = col;
-        ctx.font = '700 9px Inter, system-ui, sans-serif';
-        ctx.fillText(sec.label.toUpperCase(), sx + 3, 10);
-      }
-    }
-
     // Beat grid & bar lines
     if (deck.bpm && deck.bpm > 20) {
       const beatS = 60 / deck.bpm;
@@ -135,7 +117,7 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({ deck, wave, acce
         const isBar = ((b % 4) + 4) % 4 === 0;
         const isPhrase = ((b % 32) + 32) % 32 === 0;
         ctx.strokeStyle = isPhrase
-          ? 'rgba(255,138,28,0.55)'
+          ? 'rgba(255,255,255,0.4)'
           : isBar
             ? 'rgba(255,255,255,0.22)'
             : 'rgba(255,255,255,0.07)';
@@ -151,6 +133,8 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({ deck, wave, acce
     const { low, mid, high, rate } = decoded;
     const stepPx = 2;
     const maxAmp = h * 0.44;
+    const parts = deck.parts ?? [];
+    const colors = parts.map((p) => shades(screenColor(p.label)));
     for (let x = 0; x < w; x += stepPx) {
       const t = pos + (x - centerX) / pxPerSec;
       if (t < 0 || t > deck.duration) continue;
@@ -164,19 +148,49 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({ deck, wave, acce
       const lH = lv * maxAmp;
       const mH = mv * maxAmp * 0.85;
       const hH = hv * maxAmp * 0.58;
+      const paint = colors[partAt(parts, t)] ?? BANDS;
 
       if (lH > 0.5) {
-        ctx.fillStyle = 'rgba(37, 118, 255, 0.82)';
+        ctx.fillStyle = paint.low;
         ctx.fillRect(x, midY - lH, stepPx - 0.4, lH * 2);
       }
       if (mH > 0.5) {
-        ctx.fillStyle = 'rgba(255, 152, 46, 0.78)';
+        ctx.fillStyle = paint.mid;
         ctx.fillRect(x, midY - mH, stepPx - 0.4, mH * 2);
       }
       if (hH > 0.5) {
-        ctx.fillStyle = 'rgba(241, 246, 255, 0.88)';
+        ctx.fillStyle = paint.high;
         ctx.fillRect(x, midY - hH, stepPx - 0.4, hH * 2);
       }
+    }
+
+    // Where the song's parts begin: a line, a small flag and the name
+    parts.forEach((part, i) => {
+      if (part.at < tStart - 4 || part.at > tEnd) return;
+      const sx = centerX + (part.at - pos) * pxPerSec;
+      const label = partTitle(part, lang);
+      ctx.font = '700 10px "Instrument Sans", system-ui, sans-serif';
+      const width = ctx.measureText(label).width + 12;
+      ctx.fillStyle = screenColor(part.label);
+      ctx.fillRect(sx - 0.75, 0, 1.5, h);
+      ctx.globalAlpha = i === partAt(parts, pos) || deck.leap?.part === i ? 1 : 0.82;
+      ctx.beginPath();
+      ctx.roundRect(sx, 0, width, 15, [0, 0, 6, 0]);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#0c0a14';
+      ctx.fillText(label, sx + 5, 11);
+    });
+
+    // The bar line on which a pressed part will take over
+    if (deck.leap && parts[deck.leap.part]) {
+      const lx = centerX + (deck.leap.at - pos) * pxPerSec;
+      ctx.fillStyle = 'rgba(8,6,14,0.72)';
+      ctx.fillRect(lx, 0, Math.max(0, w - lx), h);
+      ctx.fillStyle = screenColor(parts[deck.leap.part].label);
+      ctx.fillRect(lx - 1, 0, 2, h);
+      ctx.font = '700 11px "Instrument Sans", system-ui, sans-serif';
+      ctx.fillText(`→ ${partTitle(parts[deck.leap.part], lang)}`, lx + 8, midY + 4);
     }
 
     // Hotcues
@@ -198,7 +212,7 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({ deck, wave, acce
     });
 
     // Playhead needle
-    ctx.strokeStyle = accent;
+    ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(centerX, 0);
@@ -213,15 +227,15 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({ deck, wave, acce
     ctx.fill();
 
     ctx.restore();
-  }, [deck, decoded, accent]);
+  }, [deck, decoded, accent, lang]);
 
-  // Overview full-track waveform bar
+  // Overview: the whole song as bars, each part in its colour, a small flag where it begins
   useEffect(() => {
     const canvas = ovRef.current;
     if (!canvas) return;
     const dpr = window.devicePixelRatio || 1;
     const w = canvas.clientWidth || 600;
-    const h = canvas.clientHeight || 22;
+    const h = canvas.clientHeight || 40;
     if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
       canvas.width = Math.floor(w * dpr);
       canvas.height = Math.floor(h * dpr);
@@ -239,28 +253,48 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({ deck, wave, acce
       const len = low.length;
       const playedX = (deck.pos / deck.duration) * w;
 
-      for (let x = 0; x < w; x++) {
-        const i = Math.floor((x / w) * len);
-        const amp = Math.max(low[i], mid[i], high[i]) / 255;
-        const barH = Math.max(1, amp * (h - 4));
-        const r = Math.min(255, Math.round(mid[i] * 0.9 + high[i] * 0.4));
-        const g = Math.min(255, Math.round(mid[i] * 0.55 + high[i] * 0.6));
-        const b = Math.min(255, Math.round(low[i] * 0.95 + high[i] * 0.5));
-        ctx.fillStyle = x < playedX ? `rgba(${r},${g},${b},0.35)` : `rgba(${r},${g},${b},0.85)`;
-        ctx.fillRect(x, h - barH - 1, 1, barH);
-      }
-
-      // Section ticks on overview
-      if (deck.sections) {
-        for (const sec of deck.sections) {
-          const sx = (sec.at / deck.duration) * w;
-          ctx.fillStyle = SECTION_COLORS[sec.label] || '#94a3b8';
-          ctx.fillRect(sx, 0, 2, 4);
+      const parts = deck.parts ?? [];
+      const now = partAt(parts, deck.pos);
+      const top = 7;
+      const step = 3;
+      for (let x = 0; x < w; x += step) {
+        const i0 = Math.floor((x / w) * len);
+        const i1 = Math.max(i0 + 1, Math.floor(((x + step) / w) * len));
+        let peak = 0;
+        let sum = [0, 0, 0];
+        for (let i = i0; i < i1 && i < len; i++) {
+          peak = Math.max(peak, low[i], mid[i], high[i]);
+          sum = [sum[0] + low[i], sum[1] + mid[i], sum[2] + high[i]];
         }
+        const [l, m, t] = sum.map((v) => v / (i1 - i0));
+        const barH = Math.max(2, (peak / 255) * (h - top - 1));
+        const at = partAt(parts, ((x + step / 2) / w) * deck.duration);
+        ctx.fillStyle =
+          at >= 0
+            ? screenColor(parts[at].label)
+            : `rgb(${Math.round(m * 0.9 + t * 0.4)},${Math.round(m * 0.55 + t * 0.6)},${Math.round(l * 0.95 + t * 0.5)})`;
+        ctx.globalAlpha = (at >= 0 && at === now ? 1 : 0.62) * (x < playedX ? 0.5 : 1);
+        ctx.beginPath();
+        ctx.roundRect(x, top + (h - top - barH) / 2, step - 1, barH, 1);
+        ctx.fill();
       }
+      ctx.globalAlpha = 1;
+
+      parts.forEach((part, i) => {
+        const sx = (part.at / deck.duration) * w;
+        const size = i === now ? 4.5 : 3.5;
+        ctx.fillStyle = screenColor(part.label);
+        ctx.fillRect(sx, 0, 1, i === now ? h : top);
+        ctx.beginPath();
+        ctx.moveTo(sx - size, 0);
+        ctx.lineTo(sx + size, 0);
+        ctx.lineTo(sx, size + 1);
+        ctx.closePath();
+        ctx.fill();
+      });
 
       // Playhead marker
-      ctx.fillStyle = accent;
+      ctx.fillStyle = '#ffffff';
       ctx.fillRect(playedX - 1, 0, 2, h);
     }
     ctx.restore();
@@ -280,7 +314,7 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({ deck, wave, acce
         ref={ovRef}
         onClick={handleOverviewClick}
         title="Click anywhere to seek"
-        className="w-full h-[22px] block cursor-pointer border-t border-white/5 hover:brightness-110 transition"
+        className="w-full h-[40px] block cursor-pointer border-t border-white/5 hover:brightness-110 transition"
       />
     </div>
   );

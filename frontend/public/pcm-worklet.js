@@ -3,8 +3,11 @@
  * Absorbs WebSocket jitter cleanly (~60 ms target buffer) with zero clicks.
  */
 class PcmStreamProcessor extends AudioWorkletProcessor {
-  constructor() {
+  constructor(options) {
     super();
+    const { start = 0.05, most = 0.2 } = options?.processorOptions || {};
+    this.patient = start > 0.1; // over the internet: once it runs dry, wait for a full buffer again
+    this.told = 0;
     this.capacity = 48000 * 2; // 2 seconds stereo ring buffer
     this.left = new Float32Array(this.capacity);
     this.right = new Float32Array(this.capacity);
@@ -12,8 +15,8 @@ class PcmStreamProcessor extends AudioWorkletProcessor {
     this.writeIdx = 0;
     this.buffered = 0;
     this.started = false;
-    this.minStartFrames = 2400; // 50 ms pre-buffer
-    this.maxLatencyFrames = 9600; // 200 ms cap before dropping old audio
+    this.minStartFrames = start * 48000; // 50 ms pre-buffer
+    this.maxLatencyFrames = most * 48000; // 200 ms cap before dropping old audio
 
     this.port.onmessage = (event) => {
       const buf = event.data;
@@ -47,7 +50,7 @@ class PcmStreamProcessor extends AudioWorkletProcessor {
     if (!this.started || this.buffered < n) {
       outL.fill(0);
       outR.fill(0);
-      if (this.buffered === 0) this.started = false;
+      if (this.buffered === 0 || this.patient) this.started = false;
       return true;
     }
 
@@ -57,6 +60,10 @@ class PcmStreamProcessor extends AudioWorkletProcessor {
       this.readIdx = (this.readIdx + 1) % this.capacity;
     }
     this.buffered -= n;
+    if (currentTime - this.told > 0.25) {
+      this.told = currentTime;
+      this.port.postMessage(this.buffered / 48000);
+    }
     return true;
   }
 }

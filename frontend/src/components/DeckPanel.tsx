@@ -13,13 +13,17 @@ import {
 } from 'lucide-react';
 import { formatClock } from '../api/client';
 import type { DeckState } from '../api/types';
+import type { UiLang } from '../i18n';
 import { JogWheel } from './JogWheel';
+import { PartPads } from './PartPads';
+import { SHARED } from '../lib/where';
 
 interface DeckPanelProps {
   deck: DeckState;
   isMaster: boolean;
   stemsEnabled: boolean;
   proMode: boolean;
+  lang: UiLang;
   onCmd: (body: Record<string, unknown>) => void;
   onOpenLibraryForDeck: (deck: 'A' | 'B') => void;
 }
@@ -49,6 +53,7 @@ export const DeckPanel: React.FC<DeckPanelProps> = ({
   isMaster,
   stemsEnabled,
   proMode,
+  lang,
   onCmd,
   onOpenLibraryForDeck,
 }) => {
@@ -123,6 +128,14 @@ export const DeckPanel: React.FC<DeckPanelProps> = ({
         <div className="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-lg px-2.5 py-1.5">
           {deck.error}
         </div>
+      )}
+
+      {deck.loaded && (
+        <PartPads
+          deck={deck}
+          lang={lang}
+          onPart={(index, atEnd) => onCmd({ op: 'part', deck: d, index, when: atEnd ? 'end' : 'bar' })}
+        />
       )}
 
       {/* Jog Wheel + Pitch Strip */}
@@ -442,6 +455,7 @@ export const DeckPanel: React.FC<DeckPanelProps> = ({
 
       {/* Bottom Deck Load / Eject Bar */}
       <div className="flex items-center gap-2 pt-1 border-t border-white/5">
+        {!SHARED && (
         <button
           onClick={() => onOpenLibraryForDeck(d === 'B' ? 'B' : 'A')}
           className="flex-1 py-1.5 px-3 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-semibold text-slate-200 flex items-center justify-center gap-1.5 transition"
@@ -449,6 +463,7 @@ export const DeckPanel: React.FC<DeckPanelProps> = ({
           <Disc className="w-3.5 h-3.5" style={{ color: accent }} />
           Browse Library
         </button>
+        )}
         <button
           onClick={() => onCmd({ op: 'load_next', deck: d })}
           className="py-1.5 px-3 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-semibold text-slate-300 transition"

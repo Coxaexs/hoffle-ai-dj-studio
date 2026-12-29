@@ -17,7 +17,9 @@ import {
 } from 'lucide-react';
 import { api, formatClock, LiveAudioPlayer } from './api/client';
 import type { BoothState, WaveData } from './api/types';
+import { inWords } from './handsCopy';
 import { UI_COPY, type UiLang } from './i18n';
+import { SHARED, socketAt } from './lib/where';
 import { BoothView } from './views/BoothView';
 import { DataRepoView } from './views/DataRepoView';
 import { LibraryView } from './views/LibraryView';
@@ -62,7 +64,7 @@ export function App() {
     localStorage.getItem('hoffle-dj-theme') === 'light' ? 'light' : 'dark',
   );
   const [lang, setLang] = useState<UiLang>(() =>
-    localStorage.getItem('hoffle-dj-lang') === 'tr' ? 'tr' : 'en',
+    (localStorage.getItem('hoffle-dj-lang') || (SHARED ? document.documentElement.lang : 'en')) === 'tr' ? 'tr' : 'en',
   );
   const [audioOn, setAudioOn] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -120,30 +122,39 @@ export function App() {
     let ws: WebSocket | null = null;
     let alive = true;
     let retryTimer: number | null = null;
+    let due = 0;
 
     const connect = () => {
       if (!alive) return;
-      const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      ws = new WebSocket(`${proto}//${window.location.host}/ws/state`);
+      ws = new WebSocket(socketAt('/ws/state'));
       ws.onmessage = (ev) => {
-        try {
-          const data = JSON.parse(ev.data) as BoothState;
-          setState(data);
-          if (data.notice) showToast(data.notice);
-          if (data.decks?.A?.wave !== undefined || data.decks?.B?.wave !== undefined) {
-            setWaves((prev) => ({
-              A: data.decks.A.wave !== undefined ? data.decks.A.wave || null : prev.A,
-              B: data.decks.B.wave !== undefined ? data.decks.B.wave || null : prev.B,
-            }));
-          }
-        } catch {
-          // ignore malformed frame
-        }
+        // Over the internet the sound is heard a little after it arrives: the picture waits for it.
+        const player = audioPlayerRef.current;
+        due = Math.max(due, performance.now() + (SHARED && player?.active ? player.delay * 1000 : 0));
+        const wait = due - performance.now();
+        if (wait > 8) window.setTimeout(() => alive && show(ev.data), wait);
+        else show(ev.data);
       };
       ws.onclose = () => {
         if (alive) retryTimer = window.setTimeout(connect, 1200);
       };
       ws.onerror = () => ws?.close();
+    };
+
+    const show = (text: string) => {
+      try {
+        const data = JSON.parse(text) as BoothState;
+        setState(data);
+        if (data.notice) showToast(data.notice);
+        if (data.decks?.A?.wave !== undefined || data.decks?.B?.wave !== undefined) {
+          setWaves((prev) => ({
+            A: data.decks.A.wave !== undefined ? data.decks.A.wave || null : prev.A,
+            B: data.decks.B.wave !== undefined ? data.decks.B.wave || null : prev.B,
+          }));
+        }
+      } catch {
+        // ignore malformed frame
+      }
     };
 
     api
@@ -166,16 +177,18 @@ export function App() {
     async (body: Record<string, unknown>) => {
       try {
         const next = await api.command(body);
-        setState((prev) => ({ ...(prev || next), ...next }));
+        // In a shared booth what is shown keeps to what is heard: the stream brings this a moment later.
+        if (!SHARED || !audioPlayerRef.current?.active) setState((prev) => ({ ...(prev || next), ...next }));
         if (next.notice) showToast(next.notice);
       } catch (err) {
-        showToast(err instanceof Error ? err.message : 'Command failed');
+        showToast(err instanceof Error ? inWords(err.message, lang) : 'Command failed');
       }
     },
-    [showToast],
+    [showToast, lang],
   );
 
   const toggleRecording = useCallback(async () => {
+    if (SHARED) return;
     try {
       if (state?.recording?.recording) {
         const res = (await api.stopRecording()) as { stopped?: { filename?: string; path?: string } };
@@ -223,7 +236,7 @@ export function App() {
   const handleFilesSelected = useCallback(
     async (files: FileList | File[], opts?: { enqueue?: boolean; load_deck?: string }) => {
       const list = Array.from(files);
-      if (!list.length) return;
+      if (!list.length || SHARED) return;
       const nativePaths = list
         .map((f) => window.hoffleDesktop?.getFilePath?.(f) || (f as unknown as { path?: string }).path || null)
         .filter((p): p is string => Boolean(p));
@@ -314,7 +327,7 @@ export function App() {
       }}
       onDragOver={(e) => {
         e.preventDefault();
-        if (!dragging) setDragging(true);
+        if (!dragging && !SHARED) setDragging(true);
       }}
       onDragLeave={(e) => {
         if (e.currentTarget === e.target) setDragging(false);
@@ -346,11 +359,12 @@ export function App() {
             <div className="font-display text-[15px] font-semibold tracking-tight text-[var(--ink)]">
               Hoffle <span className="text-[var(--violet)]">AI DJ</span>
             </div>
-            <div className="text-[10px] font-medium text-[var(--muted)]">Local Studio</div>
+            <div className="text-[10px] font-medium text-[var(--muted)]">{SHARED ? t.header.shared : 'Local Studio'}</div>
           </div>
         </div>
 
         {/* Navigation Segmented Pill */}
+        {!SHARED && (
         <nav className="flex items-center gap-1 bg-[var(--rail-bg)]/70 border border-[var(--line)] rounded-xl p-1 titlebar-no-drag overflow-x-auto">
           {navItems.map((item) => (
             <button
@@ -372,6 +386,7 @@ export function App() {
             </button>
           ))}
         </nav>
+        )}
 
         <div className="flex-1" />
 
@@ -416,6 +431,7 @@ export function App() {
             <Keyboard className="w-3.5 h-3.5" />
           </button>
 
+          {!SHARED && (
           <button
             onClick={toggleRecording}
             className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold border ${
@@ -437,6 +453,7 @@ export function App() {
               </>
             )}
           </button>
+          )}
 
           <button
             onClick={toggleMute}

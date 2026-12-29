@@ -6,9 +6,10 @@ import type {
   MixSpec,
   SystemCapabilities,
 } from './types';
+import { at, SHARED, socketAt } from '../lib/where';
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
+  const res = await fetch(at(url), {
     ...init,
     headers: {
       ...(init?.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
@@ -34,7 +35,7 @@ export const api = {
   command: (body: Record<string, unknown>) =>
     request<BoothState>('/api/booth/command', { method: 'POST', body: JSON.stringify(body) }),
   previewMix: async (out_deck: string, in_deck: string, mix: MixSpec): Promise<Blob> => {
-    const res = await fetch('/api/booth/mix/preview', {
+    const res = await fetch(at('/api/booth/mix/preview'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ out_deck, in_deck, mix }),
@@ -49,6 +50,12 @@ export const api = {
     }
     return res.blob();
   },
+  keepSound: (sound: Blob, name: string) =>
+    request<BoothState>(`/api/pads/sound?name=${encodeURIComponent(name)}`, {
+      method: 'POST',
+      body: sound,
+      headers: { 'Content-Type': 'application/octet-stream' },
+    }),
   getSavedMixes: () => request<{ mixes: Array<{ pair: string; out: string; in: string; mix: MixSpec; at: number }> }>('/api/mixes'),
 
   // Library
@@ -187,16 +194,23 @@ export class LiveAudioPlayer {
   public active = false;
   public muted = false;
   public volume = 1.0;
+  /** Seconds from a sound's arrival here to the ear: what is shown over the internet waits as long. */
+  public delay = 0;
 
   async start(): Promise<boolean> {
     if (this.active && this.ctx && this.ctx.state === 'running') return true;
     try {
       if (!this.ctx) {
         this.ctx = new AudioContext({ sampleRate: 48000, latencyHint: 'interactive' });
-        await this.ctx.audioWorklet.addModule('/pcm-worklet.js');
+        await this.ctx.audioWorklet.addModule(at('/pcm-worklet.js'));
         this.node = new AudioWorkletNode(this.ctx, 'pcm-stream-processor', {
           outputChannelCount: [2],
+          // Over the internet sound arrives in bursts: a longer buffer rides over them.
+          processorOptions: SHARED ? { start: 0.4, most: 1.2 } : {},
         });
+        this.node.port.onmessage = (ev) => {
+          this.delay = Number(ev.data) + (this.ctx?.outputLatency || 0);
+        };
         this.gain = this.ctx.createGain();
         this.gain.gain.value = this.muted ? 0 : this.volume;
         this.node.connect(this.gain);
@@ -218,8 +232,7 @@ export class LiveAudioPlayer {
     if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
       return;
     }
-    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const ws = new WebSocket(`${proto}//${window.location.host}/ws/audio`);
+    const ws = new WebSocket(socketAt('/ws/audio'));
     ws.binaryType = 'arraybuffer';
     ws.onmessage = (ev) => {
       if (this.node && ev.data instanceof ArrayBuffer) {
